@@ -651,6 +651,8 @@ public class GameInput : MonoBehaviour
 
     void OnGUI()
     {
+        if (LoadingScreen.IsLoading)
+            return;
         if (!ShowCrosshair || !usingGamepad || Event.current.type != EventType.Repaint)
             return;
 

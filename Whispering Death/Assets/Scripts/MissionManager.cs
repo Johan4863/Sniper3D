@@ -457,6 +457,8 @@ public class MissionManager : MonoBehaviour
 
     void OnGUI()
     {
+        if (LoadingScreen.IsLoading)
+            return;
         float scale = Screen.height / 1080f;
         EnsureStyles(scale);
 

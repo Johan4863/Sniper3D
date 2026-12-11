@@ -208,6 +208,8 @@ public class IntelView : MonoBehaviour
 
     void OnGUI()
     {
+        if (LoadingScreen.IsLoading)
+            return;
         if (!active || MissionManager.Instance == null || !MissionManager.IsPlaying)
             return;
 

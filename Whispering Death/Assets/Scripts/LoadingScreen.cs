@@ -67,6 +67,8 @@ public class LoadingScreen : MonoBehaviour
     private Tip tip;
     private Transform stage, model;
     private Camera stageCamera;
+    private RenderTexture renderTexture;
+    static readonly Vector3 ModelCenter = new Vector3(0f, 0.3f, 0f);
     private float progress, shownProgress;
     private float fadeIn = 1f, fadeOut;
     private float spin, spinVelocity = 14f;
@@ -124,9 +126,11 @@ public class LoadingScreen : MonoBehaviour
 
         var camGo = new GameObject("Loading Camera");
         camGo.transform.SetParent(stage, false);
-        camGo.transform.localPosition = new Vector3(0f, 0.32f, -1.25f);
-        camGo.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
         stageCamera = camGo.AddComponent<Camera>();
+        // Rendered into a texture that OnGUI draws above everything else (HUD, results, canvases)
+        renderTexture = new RenderTexture(1024, 1024, 24) { antiAliasing = 4 };
+        stageCamera.targetTexture = renderTexture;
+        PlaceCamera(0f);
         stageCamera.clearFlags = CameraClearFlags.SolidColor;
         stageCamera.backgroundColor = new Color(0.015f, 0.015f, 0.018f);
         stageCamera.fieldOfView = 30f;
@@ -234,7 +238,7 @@ public class LoadingScreen : MonoBehaviour
 
         // Fit the model to the frame and centre it
         Bounds bounds = ModelBounds();
-        model.localScale = Vector3.one * (0.55f / Mathf.Max(0.2f, Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z)));
+        model.localScale = Vector3.one * (0.45f / Mathf.Max(0.2f, Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z)));
         bounds = ModelBounds();
         model.position += new Vector3(StagePosition.x - bounds.center.x, StagePosition.y + 0.3f - bounds.center.y, StagePosition.z - bounds.center.z);
     }
@@ -269,9 +273,28 @@ public class LoadingScreen : MonoBehaviour
         spin += spinVelocity * dt;
         model.localRotation = Quaternion.Euler(0f, spin, 0f);
 
-        // Slow drift of the camera
-        if (stageCamera != null)
-            stageCamera.transform.localPosition = new Vector3(Mathf.Sin(Time.unscaledTime * 0.2f) * 0.04f, 0.32f, -1.25f + Mathf.Sin(Time.unscaledTime * 0.13f) * 0.05f);
+        PlaceCamera(Time.unscaledTime);
+    }
+
+    /// Slow drift of the camera, always aimed at the model's centre.
+    void PlaceCamera(float time)
+    {
+        if (stageCamera == null)
+            return;
+        Transform t = stageCamera.transform;
+        t.localPosition = new Vector3(Mathf.Sin(time * 0.2f) * 0.05f, 0.42f, -1.7f + Mathf.Sin(time * 0.13f) * 0.06f);
+        t.localRotation = Quaternion.LookRotation(ModelCenter - t.localPosition);
+    }
+
+    void OnDestroy()
+    {
+        if (renderTexture != null)
+        {
+            if (stageCamera != null)
+                stageCamera.targetTexture = null;
+            renderTexture.Release();
+            Destroy(renderTexture);
+        }
     }
 
     // ---- UI ----
@@ -300,9 +323,15 @@ public class LoadingScreen : MonoBehaviour
 
         if (stage != null)
         {
-            // Vignette bands top and bottom
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
-            GUI.DrawTexture(new Rect(0, Screen.height - 260 * scale, Screen.width, 260 * scale), white);
+            // Opaque backdrop hides whatever the old scene still draws, then the model
+            GUI.color = new Color(0.015f, 0.015f, 0.018f, 1f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), white);
+            if (renderTexture != null)
+            {
+                GUI.color = Color.white;
+                float size = Screen.height * 0.7f;
+                GUI.DrawTexture(new Rect((Screen.width - size) * 0.5f, Screen.height * 0.03f, size, size), renderTexture, ScaleMode.ScaleToFit, false);
+            }
 
             GUI.color = Color.white;
             float w = Mathf.Min(1100 * scale, Screen.width - 80 * scale);
