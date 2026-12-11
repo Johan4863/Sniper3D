@@ -24,12 +24,16 @@ public class MissionManager : MonoBehaviour
 {
     public const string MenuSceneName = "menu";
 
-    public enum State { Playing, Won, Failed }
+    public enum State { Briefing, Playing, Won, Failed }
 
     public static MissionManager Instance { get; private set; }
 
     /// True while the player can act. Also true in scenes without a mission.
-    public static bool IsPlaying => Instance == null || Instance.state == State.Playing;
+    public static bool IsPlaying => Instance == null
+        || (Instance.state == State.Playing && Time.frameCount > Instance.briefClosedFrame);
+
+    /// True while the mission brief is shown (the game is paused).
+    public bool InBrief => state == State.Briefing;
 
     private ModeRules rules;
     private State state = State.Playing;
@@ -40,9 +44,12 @@ public class MissionManager : MonoBehaviour
     private float resultsDelay;
     private MissionResult result;
     private AmmoHud ammoHud;
+    private int briefClosedFrame = -1;
+    private SideObjectives objectives;
+    private IntelView intel;
 
     // Stats
-    private int guardsKilled, civiliansKilled, spiesKilled, headshots, shotsFired, shotsHit;
+    private int guardsKilled, civiliansKilled, spiesKilled, additionalKilled, headshots, shotsFired, shotsHit;
     private bool alarmEverRaised;
 
     // Messages shown briefly in the HUD
@@ -82,11 +89,37 @@ public class MissionManager : MonoBehaviour
         Instance = this;
         rules = ModeRules.Active;
         startTime = Time.time;
+        Time.timeScale = 1f;
+        intel = gameObject.AddComponent<IntelView>();
     }
 
     void Start()
     {
         ammoHud = FindFirstObjectByType<AmmoHud>();
+
+        MissionSetup.Apply(rules);
+        objectives = new SideObjectives(rules);
+        objectives.Subscribe();
+
+        if (rules.showBrief)
+        {
+            state = State.Briefing;
+            Time.timeScale = 0f;
+        }
+    }
+
+    void OnDestroy()
+    {
+        objectives?.Unsubscribe();
+        Time.timeScale = 1f;
+    }
+
+    void EndBrief()
+    {
+        state = State.Playing;
+        Time.timeScale = 1f;
+        startTime = Time.time;
+        briefClosedFrame = Time.frameCount; // the key that closed the brief must not also shoot
     }
 
     void OnEnable()
@@ -114,6 +147,13 @@ public class MissionManager : MonoBehaviour
 
     void Update()
     {
+        if (state == State.Briefing)
+        {
+            if (GameInput.ConfirmPressed || GameInput.FirePressed || GameInput.StartPressed)
+                EndBrief();
+            return;
+        }
+
         if (state == State.Playing)
         {
             AlarmManager.Tick(Time.deltaTime);
@@ -192,11 +232,22 @@ public class MissionManager : MonoBehaviour
         if (headshot)
             headshots++;
 
-        switch (npc.Role)
+        if (npc.IsAdditionalTarget)
         {
-            case NpcRole.Guard: guardsKilled++; break;
-            case NpcRole.Civilian: civiliansKilled++; Flash("Civilian killed: score penalty"); break;
-            case NpcRole.Spy: spiesKilled++; break;
+            additionalKilled++;
+            Flash(intel != null && intel.AdditionalTargetsRevealed ? "Additional target eliminated" : $"{npc.DisplayName} was an additional target!");
+        }
+        else
+        {
+            switch (npc.Role)
+            {
+                case NpcRole.Guard: guardsKilled++; break;
+                case NpcRole.Civilian: civiliansKilled++; Flash("Civilian killed: score penalty"); break;
+                case NpcRole.Spy:
+                    spiesKilled++;
+                    Flash(intel != null ? intel.RevealIntel() : "Spy eliminated");
+                    break;
+            }
         }
 
         PanicNearbyCivilians(npc.transform.position);
@@ -258,6 +309,16 @@ public class MissionManager : MonoBehaviour
         int score = rules.targetPoints;
         lines.Add($"Target eliminated  +{rules.targetPoints}");
 
+        if (additionalKilled > 0)
+        {
+            score += additionalKilled * rules.additionalTargetPoints;
+            lines.Add($"Additional targets x{additionalKilled}  +{additionalKilled * rules.additionalTargetPoints}");
+        }
+        if (spiesKilled > 0)
+        {
+            score += spiesKilled * rules.spyPoints;
+            lines.Add($"Spies x{spiesKilled}  +{spiesKilled * rules.spyPoints}");
+        }
         if (guardsKilled > 0)
         {
             score += guardsKilled * rules.guardPoints;
@@ -279,6 +340,14 @@ public class MissionManager : MonoBehaviour
         {
             score += timeBonus;
             lines.Add($"Time bonus  +{timeBonus}");
+        }
+
+        objectives.Refresh(true, elapsed);
+        int done = objectives.CountDone();
+        if (done > 0)
+        {
+            score += done * rules.objectivePoints;
+            lines.Add($"Side objectives x{done}  +{done * rules.objectivePoints}");
         }
 
         if (civiliansKilled > 0)
@@ -303,6 +372,13 @@ public class MissionManager : MonoBehaviour
 
         state = success ? State.Won : State.Failed;
         endTime = Time.time;
+        if (!success)
+            objectives.Refresh(true, endTime - startTime);
+        if (intel != null)
+            intel.SetActive(false);
+
+        foreach (SideObjectives.Objective objective in objectives.All)
+            lines.Add($"{SideObjectives.Mark(objective.status)} {objective.description}");
 
         lines.Add($"Time  {FormatTime(endTime - startTime)}");
         lines.Add($"Shots  {shotsFired}   Hits  {shotsHit}");
@@ -332,7 +408,7 @@ public class MissionManager : MonoBehaviour
 
     // ---- HUD ----
 
-    void Flash(string message)
+    public void Flash(string message)
     {
         flashMessage = message;
         flashUntil = Time.time + 2.5f;
@@ -344,7 +420,7 @@ public class MissionManager : MonoBehaviour
         return $"{s / 60}:{s % 60:00}";
     }
 
-    private GUIStyle textStyle, bigStyle, centerStyle;
+    private GUIStyle textStyle, bigStyle, centerStyle, briefStyle;
     private Texture2D panelTexture;
 
     void EnsureStyles(float scale)
@@ -353,7 +429,8 @@ public class MissionManager : MonoBehaviour
         {
             textStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             bigStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            centerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+            centerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, richText = true };
+            briefStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
             panelTexture = new Texture2D(1, 1);
             panelTexture.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.75f));
             panelTexture.Apply();
@@ -361,6 +438,7 @@ public class MissionManager : MonoBehaviour
         textStyle.fontSize = Mathf.RoundToInt(20 * scale);
         bigStyle.fontSize = Mathf.RoundToInt(44 * scale);
         centerStyle.fontSize = Mathf.RoundToInt(22 * scale);
+        briefStyle.fontSize = Mathf.RoundToInt(21 * scale);
     }
 
     void OnGUI()
@@ -368,7 +446,9 @@ public class MissionManager : MonoBehaviour
         float scale = Screen.height / 1080f;
         EnsureStyles(scale);
 
-        if (state == State.Playing)
+        if (state == State.Briefing)
+            DrawBrief(scale);
+        else if (state == State.Playing)
             DrawHud(scale);
         else if (resultsDelay <= 0f)
             DrawResults(scale);
@@ -399,6 +479,10 @@ public class MissionManager : MonoBehaviour
             Label(new Rect(pad, y, 900 * scale, lineHeight), ammo, ammoHud.currentAmmo == 0 ? new Color(1f, 0.6f, 0.2f) : Color.white);
         }
 
+        y += lineHeight;
+        if (intel != null && !IntelView.Active)
+            Label(new Rect(pad, y, 600 * scale, lineHeight), "[V / Y] INTEL", new Color(1f, 1f, 1f, 0.55f));
+
         // Alarm banner
         Rect banner = new Rect(Screen.width * 0.5f - 400 * scale, pad, 800 * scale, 40 * scale);
         if (AlarmManager.IsRaised)
@@ -415,6 +499,90 @@ public class MissionManager : MonoBehaviour
         {
             CenterLabel(banner, flashMessage, Color.white, true);
         }
+    }
+
+    // ---- Brief ----
+
+    /// Lines of the mission brief. With live, side objectives show their current status.
+    public List<string> BriefLines(bool live)
+    {
+        var lines = new List<string>();
+        foreach (EnemyController npc in EnemyController.All)
+            if (npc.Role == NpcRole.Target)
+                lines.Add($"<color=#ffd21a>TARGET</color>  {npc.DisplayName}{(npc.IsAlive ? "" : "  (dead)")}");
+
+        foreach (EnemyController npc in EnemyController.All)
+        {
+            if (!npc.IsAdditionalTarget)
+                continue;
+            string who = intel != null && intel.AdditionalTargetsRevealed ? npc.DisplayName : $"name starts with \"{NameHint(npc)}\"";
+            lines.Add($"<color=#ff7a10>ADDITIONAL</color>  {who}{(npc.IsAlive ? "" : "  (dead)")}");
+        }
+
+        int spies = 0, spiesAlive = 0;
+        foreach (EnemyController npc in EnemyController.All)
+            if (npc.Role == NpcRole.Spy)
+            {
+                spies++;
+                if (npc.IsAlive) spiesAlive++;
+            }
+        if (spies > 0)
+            lines.Add($"<color=#b04dff>SPIES</color>  {spiesAlive} of {spies} hidden among civilians - a dead spy gives intel");
+
+        if (objectives != null && objectives.All.Count > 0)
+        {
+            lines.Add("");
+            lines.Add("<b>Side objectives</b>");
+            foreach (SideObjectives.Objective objective in objectives.All)
+                lines.Add(live ? $"{SideObjectives.Mark(objective.status)} {objective.description}" : $"- {objective.description}");
+        }
+        return lines;
+    }
+
+    // Shortest prefix of the name that no other NPC shares (at least 2 letters)
+    static string NameHint(EnemyController npc)
+    {
+        string name = npc.DisplayName;
+        for (int length = 2; length < name.Length; length++)
+        {
+            string prefix = name.Substring(0, length);
+            bool unique = true;
+            foreach (EnemyController other in EnemyController.All)
+                if (other != npc && other.DisplayName.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase))
+                    unique = false;
+            if (unique)
+                return prefix;
+        }
+        return name;
+    }
+
+    void DrawBrief(float scale)
+    {
+        List<string> lines = BriefLines(false);
+        float width = 820 * scale;
+        float lineHeight = 32 * scale;
+        float height = (150 + lines.Count * 32 + 70) * scale;
+        Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), panelTexture);
+        GUI.DrawTexture(panel, panelTexture);
+
+        float x = panel.x + 40 * scale;
+        float y = panel.y + 24 * scale;
+        GUI.Label(new Rect(panel.x, y, width, 60 * scale), "MISSION BRIEF", bigStyle);
+        y += 64 * scale;
+        GUI.Label(new Rect(x, y, width - 80 * scale, 50 * scale), $"Mode: {rules.displayName}. Eliminate the target. Keep it quiet: wounded guards, found bodies and the alarm button bring the alarm.", briefStyle);
+        y += 62 * scale;
+
+        foreach (string line in lines)
+        {
+            GUI.Label(new Rect(x, y, width - 80 * scale, lineHeight), line, briefStyle);
+            y += lineHeight;
+        }
+
+        bool blink = Mathf.Repeat(Time.unscaledTime, 1.2f) < 0.8f;
+        GUI.color = blink ? Color.white : new Color(1f, 1f, 1f, 0.5f);
+        GUI.Label(new Rect(panel.x, panel.yMax - 56 * scale, width, 40 * scale), "Press Enter / A to start      V / Y: intel during the mission", centerStyle);
+        GUI.color = Color.white;
     }
 
     void DrawResults(float scale)

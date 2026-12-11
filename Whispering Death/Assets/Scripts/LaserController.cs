@@ -157,6 +157,15 @@ public class LaserController : MonoBehaviour
 
         Collider hitCollider = hasHit ? hit.collider : null;
 
+        // Decoys (e.g. a toy car) distract a guard instead of hurting anyone
+        Decoy decoy = hitCollider != null ? hitCollider.GetComponentInParent<Decoy>() : null;
+        if (decoy != null)
+        {
+            decoy.OnShot();
+            GameEvents.RaiseShotFired(false);
+            return;
+        }
+
         // Colliders for heads may be child objects, so look up the hierarchy
         EnemyController enemy = hitCollider != null ? hitCollider.GetComponentInParent<EnemyController>() : null;
 

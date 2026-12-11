@@ -1,10 +1,19 @@
-using UnityEngine;
-using UnityEngine.SceneManagement;
 using System.Collections;
-using System.Collections.Generic;
+using UnityEngine;
 
+/// <summary>
+/// Movement brain of a guard or target, as a small state machine:
+///
+///   Patrol      - walks the patrol route (forwards, or backwards after being shot)
+///   Investigate - walks to a point (e.g. a decoy), waits there, then returns to Patrol
+///   Flee        - runs the escape route (alertedRoute)
+///   Alarmed     - stands still and looks around (e.g. after finding a body)
+///   Dead        - does nothing
+/// </summary>
 public class SimpleAI : MonoBehaviour
 {
+    public enum AiState { Patrol, Investigate, Flee, Alarmed, Dead }
+
     // Patrol route and escape route (used when alerted)
     public Transform[] waypoints;
     public Transform[] alertedRoute;
@@ -21,39 +30,24 @@ public class SimpleAI : MonoBehaviour
     public float rotationIntensity = 30f;
     public float rotationSpeed = 5f;
 
-    public bool targetAlerted = false;
+    [Tooltip("How fast an alarmed NPC turns its head while looking around, in degrees per second.")]
+    public float lookAroundSpeed = 40f;
 
-    private int currentWaypointIndex = 0;
-    private int currentEscapeRouteIndex = 0;
-    private float waypointWaitTime = 0f;
-    private float alertedWaypointWaitTime = 0f;
-    private bool isDead = false;
-    private bool frozen = false;          // stands still (e.g. after finding a body)
-    private bool reversePatrol = false;   // shot guard without an escape route runs the patrol backwards
+    public AiState State { get; private set; } = AiState.Patrol;
+    public bool HasEscapeRoute => alertedRoute != null && alertedRoute.Length > 0;
+    public bool CanBeDistracted => State == AiState.Patrol;
+
+    private int patrolIndex;
+    private int escapeIndex;
+    private float waitTime;
+    private bool reversePatrol;   // shot guard without an escape route runs the patrol backwards
+
+    private Vector3 investigatePoint;
+    private float investigateStay;
+    private float investigateTimer;
+    private bool investigateArrived;
+
     private Coroutine wobbleRoutine;
-
-    // ---- Shared "intel view" (V key) state ----
-    // Every NPC has this component, so the toggle must run only once per key press,
-    // otherwise an even number of NPCs would cancel each other out.
-    private static bool highlightActive = false;
-    private static int lastToggleFrame = -1;
-    private static readonly Dictionary<Renderer, Color> originalColors = new Dictionary<Renderer, Color>();
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics()
-    {
-        highlightActive = false;
-        lastToggleFrame = -1;
-        originalColors.Clear();
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        highlightActive = false;
-        originalColors.Clear();
-    }
 
     void Start()
     {
@@ -62,55 +56,152 @@ public class SimpleAI : MonoBehaviour
 
     void Update()
     {
-        if (!isDead && CompareTag("DeadEnemy"))
-            OnDeath();
+        if (State != AiState.Dead && CompareTag("DeadEnemy"))
+            Kill();
 
-        if (GameInput.IntelViewPressed && lastToggleFrame != Time.frameCount)
+        switch (State)
         {
-            lastToggleFrame = Time.frameCount;
-            ToggleHighlight();
+            case AiState.Patrol:
+                if (waypoints != null && waypoints.Length > 0)
+                    FollowRoute(waypoints, ref patrolIndex, speed, delayBetweenWaypoints, reversePatrol);
+                break;
+
+            case AiState.Investigate:
+                UpdateInvestigate();
+                break;
+
+            case AiState.Flee:
+                if (HasEscapeRoute)
+                    FollowRoute(alertedRoute, ref escapeIndex, alertedSpeed, delayBetweenAlertedWaypoints, false);
+                break;
+
+            case AiState.Alarmed:
+                transform.Rotate(0f, Mathf.Sin(Time.time * 0.8f) * lookAroundSpeed * Time.deltaTime, 0f, Space.World);
+                break;
         }
-
-        if (isDead)
-            return;
-
-        if (frozen)
-            return;
-
-        if (targetAlerted && alertedRoute != null && alertedRoute.Length > 0)
-            FollowRoute(alertedRoute, ref currentEscapeRouteIndex, ref alertedWaypointWaitTime, alertedSpeed, delayBetweenAlertedWaypoints);
-        else if (waypoints != null && waypoints.Length > 0)
-            FollowRoute(waypoints, ref currentWaypointIndex, ref waypointWaitTime, speed, delayBetweenWaypoints, reversePatrol);
     }
+
+    // ---- Commands ----
 
     /// A wounded guard speeds up and runs a new route (escape route, or the patrol backwards).
     public void OnShot(float speedMultiplier)
     {
-        frozen = false;
+        if (State == AiState.Dead)
+            return;
+
         speed *= speedMultiplier;
         alertedSpeed *= speedMultiplier;
 
-        if (alertedRoute != null && alertedRoute.Length > 0)
-            targetAlerted = true;
+        if (HasEscapeRoute)
+        {
+            SetState(AiState.Flee);
+        }
         else
+        {
             reversePatrol = !reversePatrol;
+            SetState(AiState.Patrol);
+        }
     }
 
     /// Run along the escape route.
     public void Flee()
     {
-        frozen = false;
-        targetAlerted = true;
+        if (State != AiState.Dead && HasEscapeRoute)
+            SetState(AiState.Flee);
     }
 
-    /// Stop and stay in place.
+    /// Stop and look around.
     public void Freeze()
     {
-        frozen = true;
+        if (State != AiState.Dead)
+            SetState(AiState.Alarmed);
     }
 
-    void FollowRoute(Transform[] route, ref int index, ref float waitTime, float moveSpeed, float delay, bool reverse = false)
+    /// Walk to a point, stay there for a while, then go back to patrolling.
+    public void Investigate(Vector3 point, float stayTime)
     {
+        if (State == AiState.Dead)
+            return;
+
+        point.y = transform.position.y;
+        investigatePoint = point;
+        investigateStay = stayTime;
+        investigateTimer = 0f;
+        investigateArrived = false;
+        SetState(AiState.Investigate);
+    }
+
+    public void Kill()
+    {
+        SetState(AiState.Dead);
+        if (wobbleRoutine != null)
+        {
+            StopCoroutine(wobbleRoutine);
+            wobbleRoutine = null;
+        }
+    }
+
+    void SetState(AiState state)
+    {
+        if (State == AiState.Dead)
+            return;
+        State = state;
+        waitTime = 0f;
+    }
+
+    // ---- States ----
+
+    void UpdateInvestigate()
+    {
+        if (!investigateArrived)
+        {
+            transform.position = Vector3.MoveTowards(transform.position, investigatePoint, speed * Time.deltaTime);
+            RotateTowards(investigatePoint);
+            if ((transform.position - investigatePoint).sqrMagnitude < 0.0001f)
+                investigateArrived = true;
+            return;
+        }
+
+        investigateTimer += Time.deltaTime;
+        transform.Rotate(0f, Mathf.Sin(Time.time * 1.3f) * lookAroundSpeed * Time.deltaTime, 0f, Space.World);
+        if (investigateTimer >= investigateStay)
+        {
+            // Resume the patrol at the closest waypoint
+            patrolIndex = ClosestWaypoint();
+            SetState(AiState.Patrol);
+        }
+    }
+
+    int ClosestWaypoint()
+    {
+        int best = 0;
+        float bestDistance = float.MaxValue;
+        if (waypoints == null)
+            return 0;
+
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            if (waypoints[i] == null)
+                continue;
+            float d = (waypoints[i].position - transform.position).sqrMagnitude;
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    void FollowRoute(Transform[] route, ref int index, float moveSpeed, float delay, bool reverse)
+    {
+        index = Mathf.Clamp(index, 0, route.Length - 1);
+        if (route[index] == null)
+        {
+            index = (index + 1) % route.Length;
+            return;
+        }
+
         Vector3 targetPosition = route[index].position;
         transform.position = Vector3.MoveTowards(transform.position, targetPosition, moveSpeed * Time.deltaTime);
         RotateTowards(targetPosition);
@@ -123,16 +214,6 @@ public class SimpleAI : MonoBehaviour
                 index = reverse ? (index - 1 + route.Length) % route.Length : (index + 1) % route.Length;
                 waitTime = 0f;
             }
-        }
-    }
-
-    void OnDeath()
-    {
-        isDead = true;
-        if (wobbleRoutine != null)
-        {
-            StopCoroutine(wobbleRoutine);
-            wobbleRoutine = null;
         }
     }
 
@@ -152,50 +233,12 @@ public class SimpleAI : MonoBehaviour
         WaitForSeconds wait = new WaitForSeconds(0.5f);
         while (true)
         {
-            Vector3 randomRotation = new Vector3(Random.Range(-rotationIntensity, rotationIntensity), 0f, Random.Range(-rotationIntensity, rotationIntensity));
-            transform.Rotate(randomRotation);
+            if (State != AiState.Alarmed)
+            {
+                Vector3 randomRotation = new Vector3(Random.Range(-rotationIntensity, rotationIntensity), 0f, Random.Range(-rotationIntensity, rotationIntensity));
+                transform.Rotate(randomRotation);
+            }
             yield return wait;
-        }
-    }
-
-    // Colors NPCs by role (soldiers red, target gold, civilians blue) and restores
-    // their original colors when toggled off.
-    static void ToggleHighlight()
-    {
-        highlightActive = !highlightActive;
-
-        if (highlightActive)
-        {
-            ApplyColor(Color.red, "Soldier", "SoldierHead");
-            ApplyColor(Color.yellow, "Target", "TargetHead");
-            ApplyColor(Color.blue, "Civilian", "CivilianHead");
-        }
-        else
-        {
-            foreach (KeyValuePair<Renderer, Color> entry in originalColors)
-            {
-                if (entry.Key != null)
-                    entry.Key.material.color = entry.Value;
-            }
-            originalColors.Clear();
-        }
-    }
-
-    static void ApplyColor(Color color, params string[] tags)
-    {
-        foreach (string tag in tags)
-        {
-            foreach (GameObject obj in GameObject.FindGameObjectsWithTag(tag))
-            {
-                Renderer renderer = obj.GetComponent<Renderer>();
-                if (renderer == null)
-                    continue;
-
-                if (!originalColors.ContainsKey(renderer))
-                    originalColors[renderer] = renderer.material.color;
-
-                renderer.material.color = color;
-            }
         }
     }
 }

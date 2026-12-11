@@ -59,15 +59,18 @@ Goal: one complete mission from start to finish, with alarm, score and a results
 
 ## Phase 2 — Basic mode depth
 
+> 2.1–2.7 done in code (needs a playtest). 2.8 (polish) is next, together with a new level
+> and a reworked main menu.
+
 | # | Task | Size | Notes |
 |---|------|------|-------|
-| 2.1 | **Intel v2:** V shows names and roles; mission brief UI | S | Builds on the current V toggle |
-| 2.2 | **Additional target:** hidden from V; only a name hint in the brief; can be a guard or a civilian (HP of that unit) | M | Needs name tags on all NPCs |
-| 2.3 | **Spies:** 1 HP, hidden among civilians; killing one reveals intel, for example the additional target's identity or a guard route | M | |
-| 2.4 | **Decoys:** shoot a decoy (such as a car) once and the nearest guard walks to it, stays 10 s, then returns to patrol | M | Needs a "go to point" AI state |
-| 2.5 | **Side objectives framework:** checked from the events bus and shown on the results screen | M | |
-| 2.6 | **Basic side objectives:** no civilian kills; finish under X time; kill only the target; kill everyone except civilians undetected; kill the target after all guards; kill the spy without killing civilians | M | Each is small once 2.5 exists |
-| 2.7 | **AI states refactor:** Patrol, Investigate, Flee, Alarmed and Dead as a small state machine (replaces `SimpleAI`'s if-chains) | M | Do this before 2.4 if `SimpleAI` gets messy |
+| 2.1 | ✅ **Intel v2:** V shows names and roles; mission brief UI | S | Builds on the current V toggle |
+| 2.2 | ✅ **Additional target:** hidden from V; only a name hint in the brief; can be a guard or a civilian (HP of that unit) | M | Needs name tags on all NPCs |
+| 2.3 | ✅ **Spies:** 1 HP, hidden among civilians; killing one reveals intel, for example the additional target's identity or a guard route | M | |
+| 2.4 | ✅ **Decoys:** shoot a decoy (such as a car) once and the nearest guard walks to it, stays 10 s, then returns to patrol | M | Needs a "go to point" AI state |
+| 2.5 | ✅ **Side objectives framework:** checked from the events bus and shown on the results screen | M | |
+| 2.6 | ✅ **Basic side objectives:** no civilian kills; finish under X time; kill only the target; kill everyone except civilians undetected; kill the target after all guards; kill the spy without killing civilians | M | Each is small once 2.5 exists |
+| 2.7 | ✅ **AI states refactor:** Patrol, Investigate, Flee, Alarmed and Dead as a small state machine (replaces `SimpleAI`'s if-chains) | M | Do this before 2.4 if `SimpleAI` gets messy |
 | 2.8 | **Level 1 polish:** layout, audio, hit feedback, death animations | M | |
 
 ---

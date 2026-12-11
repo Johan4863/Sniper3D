@@ -9,6 +9,8 @@ public class EnemyController : MonoBehaviour
 {
     [Tooltip("Auto = derived from the tag (Target, Soldier = Guard, Civilian).")]
     public NpcRole role = NpcRole.Auto;
+    [Tooltip("Name shown in the intel view. Empty = taken from a 'NamePlate ...' child, else the GameObject name.")]
+    public string displayName = "";
     [Tooltip("Take health from the active ModeRules instead of the values below.")]
     public bool healthFromRules = true;
 
@@ -31,7 +33,30 @@ public class EnemyController : MonoBehaviour
     // Body and head colliders of this NPC
     public Collider[] Colliders { get; private set; } = new Collider[0];
 
-    public bool IsTargetRole => Role == NpcRole.Target || Role == NpcRole.AdditionalTarget;
+    public bool IsTargetRole => Role == NpcRole.Target || IsAdditionalTarget;
+
+    /// Secondary target. Keeps the behaviour (and health) of its cover role.
+    public bool IsAdditionalTarget { get; private set; }
+    /// The role other characters (and the intel view) believe this NPC has.
+    public NpcRole CoverRole => Role == NpcRole.Spy ? NpcRole.Civilian : Role;
+    public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
+
+    /// Turns this NPC into a spy (hidden among civilians).
+    public void MakeSpy()
+    {
+        Role = NpcRole.Spy;
+        if (healthFromRules)
+        {
+            maxHP = ModeRules.Active.HealthFor(Role);
+            health = maxHP;
+        }
+    }
+
+    /// Marks this NPC as an additional target.
+    public void MakeAdditionalTarget()
+    {
+        IsAdditionalTarget = true;
+    }
 
     private void Awake()
     {
@@ -39,6 +64,26 @@ public class EnemyController : MonoBehaviour
         ai = GetComponent<SimpleAI>();
         civilianAI = GetComponent<CivilianAI>();
         Role = role != NpcRole.Auto ? role : RoleFromTag();
+        if (Role == NpcRole.AdditionalTarget)
+        {
+            // Legacy setup value: an additional target that behaves like a guard
+            Role = NpcRole.Guard;
+            IsAdditionalTarget = true;
+        }
+
+        if (string.IsNullOrEmpty(displayName))
+            displayName = NameFromPlate();
+    }
+
+    string NameFromPlate()
+    {
+        const string prefix = "NamePlate ";
+        foreach (Transform child in GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name.StartsWith(prefix))
+                return child.name.Substring(prefix.Length).Trim();
+        }
+        return "";
     }
 
     private void OnEnable()
@@ -99,14 +144,13 @@ public class EnemyController : MonoBehaviour
                 // Runs a new route faster and calls the alarm in after a delay
                 if (ai != null)
                     ai.OnShot(rules.shotGuardSpeedMultiplier);
-                AlarmManager.RequestAlarm(this, rules.shotGuardAlarmDelay, $"{name} was shot and called it in");
+                AlarmManager.RequestAlarm(this, rules.shotGuardAlarmDelay, $"{DisplayName} was shot and called it in");
                 break;
 
             case NpcRole.Target:
-            case NpcRole.AdditionalTarget:
                 if (ai != null)
                     ai.Flee();
-                AlarmManager.RequestAlarm(this, rules.shotGuardAlarmDelay, $"{name} was shot and called for help");
+                AlarmManager.RequestAlarm(this, rules.shotGuardAlarmDelay, $"{DisplayName} was shot and called for help");
                 break;
 
             default:
@@ -128,14 +172,13 @@ public class EnemyController : MonoBehaviour
                 // Stays in place and calls reinforcements
                 if (ai != null)
                     ai.Freeze();
-                AlarmManager.RequestAlarm(this, rules.bodyFoundAlarmDelay, $"{name} found a body");
+                AlarmManager.RequestAlarm(this, rules.bodyFoundAlarmDelay, $"{DisplayName} found a body");
                 break;
 
             case NpcRole.Target:
-            case NpcRole.AdditionalTarget:
                 if (ai != null)
                     ai.Flee();
-                AlarmManager.RequestAlarm(this, rules.bodyFoundAlarmDelay, $"{name} found a body");
+                AlarmManager.RequestAlarm(this, rules.bodyFoundAlarmDelay, $"{DisplayName} found a body");
                 break;
 
             default:
@@ -166,6 +209,8 @@ public class EnemyController : MonoBehaviour
 
         // Mark as dead (used by AI and detection)
         gameObject.tag = "DeadEnemy";
+        if (ai != null)
+            ai.Kill();
 
         GameEvents.RaiseNpcKilled(this, headshot);
     }

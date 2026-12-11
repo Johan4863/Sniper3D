@@ -47,6 +47,18 @@ public class ModeRules : ScriptableObject
     public int reserveAmmo = 6;
     public float reloadTime = 1.5f;
 
+    [Header("Intel")]
+    [Tooltip("Spies hidden among the civilians (needs enough civilians in the level).")]
+    public int spyCount = 1;
+    [Tooltip("Additional targets, picked at random from guards and civilians.")]
+    public int additionalTargetCount = 1;
+    [Tooltip("Show the mission brief (and pause) when the level starts.")]
+    public bool showBrief = true;
+
+    [Header("Decoys")]
+    [Tooltip("Seconds a guard stays at a decoy before returning to patrol.")]
+    public float decoyStayTime = 10f;
+
     [Header("Time")]
     [Tooltip("0 = no time limit.")]
     public float timeLimit = 0f;
@@ -61,6 +73,23 @@ public class ModeRules : ScriptableObject
     public float timeBonusWindow = 180f;
     [Tooltip("Each civilian kill multiplies the final score by (1 - penalty).")]
     [Range(0f, 1f)] public float civilianPenalty = 0.2f;
+    public int additionalTargetPoints = 500;
+    public int spyPoints = 200;
+
+    [Header("Side objectives")]
+    public SideObjectiveType[] sideObjectives =
+    {
+        SideObjectiveType.NoCivilianKills,
+        SideObjectiveType.UnderTime,
+        SideObjectiveType.OnlyTheTarget,
+        SideObjectiveType.EveryoneButCiviliansUndetected,
+        SideObjectiveType.TargetAfterAllGuards,
+        SideObjectiveType.SpyWithoutCivilians,
+    };
+    [Tooltip("Time for the 'under time' side objective, in seconds.")]
+    public float objectiveTime = 90f;
+    [Tooltip("Points for each completed side objective.")]
+    public int objectivePoints = 250;
 
     public float HealthFor(NpcRole role)
     {

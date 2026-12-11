@@ -39,7 +39,7 @@ public class CivilianAI : MonoBehaviour
             reachedButton = true;
             canRun = false;
             if (ModeRules.Active.civilianRaisesAlarmAtButton)
-                AlarmManager.RequestAlarm(this, 0f, $"{name} pressed the alarm button");
+                AlarmManager.RequestAlarm(this, 0f, $"{(GetComponent<EnemyController>() is EnemyController npc ? npc.DisplayName : name)} pressed the alarm button");
         }
     }
 

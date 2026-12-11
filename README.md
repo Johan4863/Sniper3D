@@ -51,6 +51,20 @@ HP: target 1, guards 5, civilians 1 (body shot 1, headshot 3). Magazine of 6 + 6
 Score: target, guards, headshots, silent and time bonuses; each dead civilian costs 20%.
 All rules live in `Assets/Resources/Modes/Basic.asset` (a `ModeRules` asset).
 
+Each run starts with a **mission brief** (the game waits for Enter / A):
+
+- **Additional target:** a random guard or civilian. The brief only gives the start of the
+  name; the intel view shows it under its cover role. Bonus points.
+- **Spies:** hidden among the civilians. Killing one gives intel: it reveals the additional
+  target, or else the guard routes. Bonus points, no civilian penalty.
+- **Decoy (toy car):** shoot it once and the nearest patrolling guard walks over, stays 10 s,
+  then returns to his patrol.
+- **Side objectives:** no civilian kills, under 90 s, only the target, everyone but civilians
+  undetected, the target after all guards, the spy without civilian kills. Shown live in the
+  intel panel and on the results screen; each one completed adds points.
+
+Extra civilians, their names and the random seed are set on the level's **Mission Setup** object.
+
 ### Controls
 
 Keyboard + mouse and gamepad (Xbox layout) both work. The game switches to the
@@ -63,7 +77,7 @@ gamepad as soon as you touch it, and back when you move the mouse.
 | Shoot (1 s cooldown) | Left mouse button | RT or A |
 | Reload (only with an empty magazine) | R | X |
 | Walk to previous / next viewpoint | A / D | LB / RB |
-| Intel view: NPC names and role colors (red soldiers, gold target, blue civilians) | V | Y |
+| Intel view: names, known roles and colors above NPCs, plus the intel panel (brief, objectives) | V | Y |
 | Restart level | F5 | Back / View |
 | Results screen: retry / menu | Enter / Esc | A / B |
 | Start (menu) | Space | A or Start |

@@ -1,33 +1,23 @@
 using UnityEngine;
 
+/// <summary>
+/// Hides the old world-space name plates. Names and roles are now drawn by the
+/// IntelView (V / Y), which also covers NPCs spawned at runtime.
+/// </summary>
 public class ToggleNPCNamesVisibility : MonoBehaviour
 {
     public GameObject[] npcNames; // NPC name labels
 
-    private bool namesVisible = false;
-
     void Start()
     {
-        SetNPCNamesVisibility(false);
-    }
+        if (npcNames != null)
+            foreach (GameObject npcName in npcNames)
+                if (npcName != null)
+                    npcName.SetActive(false);
 
-    void Update()
-    {
-        if (GameInput.IntelViewPressed)
-            SetNPCNamesVisibility(!namesVisible);
-    }
-
-    void SetNPCNamesVisibility(bool isVisible)
-    {
-        namesVisible = isVisible;
-
-        if (npcNames == null)
-            return;
-
-        foreach (GameObject npcName in npcNames)
-        {
-            if (npcName != null)
-                npcName.SetActive(isVisible);
-        }
+        // Plates copied onto spawned civilians
+        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            if (t.name.StartsWith("NamePlate "))
+                t.gameObject.SetActive(false);
     }
 }

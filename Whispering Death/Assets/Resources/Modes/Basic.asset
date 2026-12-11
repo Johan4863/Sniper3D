@@ -31,6 +31,10 @@ MonoBehaviour:
   magazineSize: 6
   reserveAmmo: 6
   reloadTime: 1.5
+  spyCount: 1
+  additionalTargetCount: 1
+  showBrief: 1
+  decoyStayTime: 10
   timeLimit: 0
   targetPoints: 1000
   guardPoints: 100
@@ -39,3 +43,14 @@ MonoBehaviour:
   timeBonusMax: 300
   timeBonusWindow: 180
   civilianPenalty: 0.2
+  additionalTargetPoints: 500
+  spyPoints: 200
+  sideObjectives:
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  objectiveTime: 90
+  objectivePoints: 250
