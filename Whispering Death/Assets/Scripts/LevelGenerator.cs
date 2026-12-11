@@ -763,31 +763,8 @@ public class LevelGenerator : MonoBehaviour
 
     void PlaceViewpoints()
     {
-        if (cameraSwitcher == null || cameraSwitcher.cameras == null)
-            return;
-        Camera[] cams = cameraSwitcher.cameras;
-        int n = cams.Length;
-        float startAngle = RangeF(0f, 360f);
-        Vector3 center = new Vector3(transform.position.x, surfaceY, transform.position.z);
-
-        for (int i = 0; i < n; i++)
-        {
-            if (cams[i] == null)
-                continue;
-            // Around the desk in order, each spot pushed in or out, up or down
-            float angle = (startAngle - i * 360f / n + RangeF(-12f, 12f)) * Mathf.Deg2Rad;
-            var dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-            // Distance from the centre to the desk edge in this direction
-            float edge = Mathf.Min(size.x * 0.5f / Mathf.Max(0.001f, Mathf.Abs(dir.x)), size.y * 0.5f / Mathf.Max(0.001f, Mathf.Abs(dir.z)));
-            float distance = edge + RangeF(viewMinDistance, viewMaxDistance);
-            float height = RangeF(viewMinHeight, viewMaxHeight);
-            Vector3 position = center + dir * distance + Vector3.up * height;
-
-            // Look at a point between the centre and the near half of the desk
-            Vector3 look = center + dir * edge * RangeF(0.05f, 0.45f);
-            cams[i].transform.SetPositionAndRotation(position, Quaternion.LookRotation(look - position));
-            cams[i].farClipPlane = Mathf.Max(cams[i].farClipPlane, 40f);
-        }
-
+        Vector3 c = transform.position;
+        ViewpointRing.Place(cameraSwitcher, new Vector3(c.x, surfaceY, c.z), size,
+            viewMinDistance, viewMaxDistance, viewMinHeight, viewMaxHeight, random);
     }
 }

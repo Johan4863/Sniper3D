@@ -1,5 +1,6 @@
 """
-Generates Assets/Maps/desk.unity (Level 2 - The Desk) from Level 1 (sample.unity).
+Generates Assets/Maps/desk.unity (Level 2 - The Desk) from the base scene (base/table_base.unity,
+the original Level 1 setup).
 
 Level 1 provides the working setup (cameras, laser, HUD, NPC components); this script
 moves the NPCs and routes, adds a second guard, a route for the target around the book
@@ -183,6 +184,19 @@ def waypoint_cleanup(scene, names, hide):
 
 
 DESK = (6.0, 9.0)          # playable surface (x, z)
+BASE_SCENE = os.path.join(os.path.dirname(__file__), 'base', 'table_base.unity')
+TABLE_PREFAB_ROOT = '919132149155446097'   # root GameObject of the IKEA table model
+
+
+def hide_prefab_table(sc):
+    """The small IKEA table model from the original level: hidden under the generated table."""
+    prefab = next(d for d in sc.docs if d.type == '1001' and 'Table (IKEA Lack)' in d.body)
+    guid = re.search(r'guid: (\w+)', prefab.body).group(1)
+    anchor = '    m_Modifications:\n'
+    assert anchor in prefab.body
+    prefab.body = prefab.body.replace(anchor, anchor +
+        '    - target: {fileID: %s, guid: %s, type: 3}\n      propertyPath: m_IsActive\n      value: 0\n      objectReference: {fileID: 0}\n'
+        % (TABLE_PREFAB_ROOT, guid), 1)
 
 
 def script_guid(name):
@@ -228,8 +242,9 @@ def desk_body(used_ids):
 
 
 def build():
-    sc = SceneFile(os.path.join(ROOT, 'Maps', 'sample.unity'))
+    sc = SceneFile(BASE_SCENE)
     ids = Scene('desk-clone')
+    hide_prefab_table(sc)
     ids.used.update(int(d.id) for d in sc.docs if d.id.isdigit() and len(d.id) < 12)
 
     felt = write_material(MAT_DIR, 'Felt Green', (0.12, 0.3, 0.17), gloss=0.05)
@@ -283,14 +298,5 @@ def build():
     print('desk.unity written')
 
 
-def fix_level1():
-    """Level 1: waypoint spheres stay visible but no longer block shots or sight lines."""
-    path = os.path.join(ROOT, 'Maps', 'sample.unity')
-    sc = SceneFile(path)
-    waypoint_cleanup(sc, ['Patrol Point', 'Escape Point'], hide=False)
-    write(path, sc.text())
-
-
 if __name__ == '__main__':
-    fix_level1()
     build()
