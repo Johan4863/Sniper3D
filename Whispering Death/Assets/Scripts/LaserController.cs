@@ -1,190 +1,169 @@
 using UnityEngine;
-using System.Collections;
 
 public class LaserController : MonoBehaviour
 {
-    public LineRenderer lineRenderer; // Reference to the Line Renderer component
+    public LineRenderer lineRenderer; // Laser sight line
     public float maxDistance = 1000f; // Maximum distance the laser can travel
-    public float laserOffset = 0.5f; // Offset for the starting position of the laser line
-    public float ballSize = 0.1f; // Size of the ball
-    public float ballHeadSize = 0.1f; // Size of the head ball
-    public Color ballColor = Color.red; // Color of the ball
-    public float forceMagnitude = 1f; // Force magnitude applied to the enemy
-
-    private Camera playerCamera; // Reference to the player's camera
-    private GameObject ballObject; // Reference to the instantiated ball object
-    private GameObject lastHitEnemy; // Reference to the last enemy hit by the laser
-    private Rigidbody lastHitEnemyRigidbody; // Reference to the Rigidbody of the last hit enemy
+    public float laserOffset = 0.5f; // Vertical offset for the start of the laser line
+    public float ballSize = 0.1f; // Size of the aim marker on a body
+    public float ballHeadSize = 0.1f; // Size of the aim marker on a head
+    public Color ballColor = Color.red; // Color of the aim marker
+    public float forceMagnitude = 1f; // Reserved for knockback tuning
 
     public AudioClip shootingSound;
-    public float shootingCooldown = 1.0f; // Cooldown duration between shots
-    private float lastShootTime; // Time when the last shot was fired
+    public float shootingCooldown = 1.0f; // Cooldown between shots
+
+    public AmmoHud ammoHud;
+
+    private const string LaserLayerName = "LaserLayer";
+    private const int BodyDamage = 1;
+    private const int HeadDamage = 2;
+
+    private Camera playerCamera;
+    private GameObject ballObject; // Aim marker, created once and reused
+    private Renderer ballRenderer;
+    private float lastShootTime;
     private AudioSource audioSource;
-
-    public AmmoHud ammoHud; // Reference to the AmmoHud script
-    public EnemyController[] enemyController;
-
+    private int laserLayer = -1;
 
     void Start()
     {
-        // Assign the laser to a specific rendering layer
-        lineRenderer.gameObject.layer = LayerMask.NameToLayer("LaserLayer");
+        laserLayer = LayerMask.NameToLayer(LaserLayerName);
+        if (laserLayer >= 0)
+            lineRenderer.gameObject.layer = laserLayer;
+        else
+            Debug.LogWarning($"Layer '{LaserLayerName}' is missing. The laser will be visible to all cameras.");
 
-        // Initialize AudioSource
         audioSource = GetComponent<AudioSource>();
-
-        lastShootTime = -shootingCooldown; // Initialize lastShootTime to allow shooting immediately
-    
+        lastShootTime = -shootingCooldown; // Allow shooting immediately
     }
 
     void Update()
     {
-        FindPlayerCamera();
+        Camera activeCamera = CameraUtils.ActiveCamera;
+        if (activeCamera == null)
+            return;
 
-        if (playerCamera != null)
+        if (activeCamera != playerCamera)
         {
-            CastLaserRay();
-            DisableRenderingLayerForAllCamerasExceptPlayer();
+            playerCamera = activeCamera;
+            UpdateLaserVisibility();
         }
 
-        if (Input.GetMouseButtonDown(0) && ammoHud != null && ammoHud.currentAmmo > 0 && Time.time > lastShootTime + shootingCooldown)
-        {
-            
-           
+        bool hasHit = CastLaserRay(out RaycastHit hit);
 
-            // Set last shoot time
-            lastShootTime = Time.time;
-
-            // Call a method to handle shooting (e.g., CastLaserRay())
-            CastLaserRay();
-        }
-
+        if (Input.GetMouseButtonDown(0) && CanShoot())
+            Shoot(hasHit, hit);
     }
 
-    void FindPlayerCamera()
+    bool CanShoot()
     {
-        // Find the active camera in the scene
-        Camera[] allCameras = Camera.allCameras;
-
-        foreach (Camera camera in allCameras)
-        {
-            if (camera.isActiveAndEnabled)
-            {
-                playerCamera = camera;
-                return;
-            }
-        }
-
-        // If no active camera is found, set playerCamera to null
-        playerCamera = null;
+        return ammoHud != null
+            && ammoHud.HasAmmo
+            && Time.time >= lastShootTime + shootingCooldown;
     }
 
-    void CastLaserRay()
+    // Updates the laser line and aim marker. Returns true if something was hit.
+    bool CastLaserRay(out RaycastHit hit)
     {
         Ray ray = playerCamera.ScreenPointToRay(Input.mousePosition);
         Vector3 laserStartPosition = playerCamera.transform.position - playerCamera.transform.up * laserOffset;
         lineRenderer.SetPosition(0, laserStartPosition);
 
-        RaycastHit hit;
-
-        if (Physics.Raycast(ray, out hit, maxDistance))
+        if (Physics.Raycast(ray, out hit, maxDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             lineRenderer.SetPosition(1, hit.point);
 
-            if (hit.collider.CompareTag("Soldier") || hit.collider.CompareTag("Target") || hit.collider.CompareTag("Civilian"))
-            {
-                SpawnBall(hit.collider.transform.position, ballSize);
-            }
-            else if (hit.collider.CompareTag("SoldierHead") || hit.collider.CompareTag("CivilianHead") || hit.collider.CompareTag("TargetHead"))
-            {
-                SpawnBall(hit.collider.transform.position, ballHeadSize);
-            }
+            if (IsBody(hit.collider))
+                ShowBall(hit.collider.transform.position, ballSize);
+            else if (IsHead(hit.collider))
+                ShowBall(hit.collider.transform.position, ballHeadSize);
             else
-            {
-                DestroyBall();
-            }
-        }
-        else
-        {
-            Vector3 endPoint = ray.origin + ray.direction * maxDistance;
-            lineRenderer.SetPosition(1, endPoint);
-            DestroyBall();
+                HideBall();
+
+            return true;
         }
 
-        if (Input.GetMouseButtonDown(0) && ballObject != null&& Time.time > lastShootTime + shootingCooldown && ammoHud != null && ammoHud.currentAmmo >0)
-        {
-            Shoot(hit);
-
-            
-
-            // Set last shoot time
-            lastShootTime = Time.time;
-
-            
-        }
+        lineRenderer.SetPosition(1, ray.origin + ray.direction * maxDistance);
+        HideBall();
+        return false;
     }
 
-    void SpawnBall(Vector3 position, float size)
+    void Shoot(bool hasHit, RaycastHit hit)
     {
-        DestroyBall();
-        ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        if (!ammoHud.TryConsumeAmmo())
+            return;
+
+        lastShootTime = Time.time;
+
+        if (audioSource != null && shootingSound != null)
+            audioSource.PlayOneShot(shootingSound);
+
+        if (!hasHit)
+            return;
+
+        // Colliders for heads may be child objects, so look up the hierarchy
+        EnemyController enemy = hit.collider.GetComponentInParent<EnemyController>();
+        if (enemy == null || !enemy.IsAlive)
+            return;
+
+        enemy.TakeDamage(IsHead(hit.collider) ? HeadDamage : BodyDamage);
+    }
+
+    static bool IsBody(Collider collider)
+    {
+        return collider.CompareTag("Soldier") || collider.CompareTag("Target") || collider.CompareTag("Civilian");
+    }
+
+    static bool IsHead(Collider collider)
+    {
+        return collider.CompareTag("SoldierHead") || collider.CompareTag("CivilianHead") || collider.CompareTag("TargetHead");
+    }
+
+    void ShowBall(Vector3 position, float size)
+    {
+        if (ballObject == null)
+        {
+            ballObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ballObject.name = "AimMarker";
+            // The marker must never block the laser ray
+            Destroy(ballObject.GetComponent<Collider>());
+            ballRenderer = ballObject.GetComponent<Renderer>();
+            ballRenderer.material.color = ballColor;
+            if (laserLayer >= 0)
+                ballObject.layer = laserLayer;
+        }
+
+        ballObject.SetActive(true);
         ballObject.transform.position = position;
         ballObject.transform.localScale = Vector3.one * size;
-        Renderer ballRenderer = ballObject.GetComponent<Renderer>();
-        ballRenderer.material.color = ballColor;
-        Destroy(ballObject.GetComponent<Rigidbody>());
     }
 
-    void DestroyBall()
+    void HideBall()
     {
         if (ballObject != null)
-        {
-            Destroy(ballObject);
-            ballObject = null;
-        }
+            ballObject.SetActive(false);
     }
 
-    void Shoot(RaycastHit hit)
+    // The laser is only visible to the camera the player is currently using
+    void UpdateLaserVisibility()
     {
-        EnemyController enemyController = hit.collider.GetComponent<EnemyController>();
-        if (enemyController != null&& ballObject != null)
+        if (laserLayer < 0)
+            return;
+
+        int laserMask = 1 << laserLayer;
+        foreach (Camera camera in Camera.allCameras)
         {
-            if (hit.collider.CompareTag("SoldierHead") || hit.collider.CompareTag("CivilianHead") || hit.collider.CompareTag("TargetHead"))
-            {
-                enemyController.TakeDamage(2); // Apply double damage to the enemy if hit in the head
-                ammoHud.currentAmmo--;
-                // Play shooting sound
-                if (enemyController.recordedHP != enemyController.health)
-                {
-                    audioSource.PlayOneShot(shootingSound);
-                    enemyController.recordedHP=enemyController.health;
-                }
-            }
+            if (camera == playerCamera)
+                camera.cullingMask |= laserMask;
             else
-            {
-                enemyController.TakeDamage(1); // Apply normal damage to the enemy
-                ammoHud.currentAmmo--;
-                // Play shooting sound
-                if (enemyController.recordedHP != enemyController.health)
-                {
-                    audioSource.PlayOneShot(shootingSound);
-                    enemyController.recordedHP = enemyController.health;
-                }
-
-            }
+                camera.cullingMask &= ~laserMask;
         }
     }
 
-    void DisableRenderingLayerForAllCamerasExceptPlayer()
+    void OnDestroy()
     {
-        Camera[] allCameras = Camera.allCameras;
-
-        foreach (Camera camera in allCameras)
-        {
-            if (camera != playerCamera)
-            {
-                camera.cullingMask &= ~(1 << LayerMask.NameToLayer("LaserLayer"));
-            }
-        }
+        if (ballObject != null)
+            Destroy(ballObject);
     }
 }

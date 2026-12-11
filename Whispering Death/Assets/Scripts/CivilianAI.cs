@@ -2,28 +2,27 @@ using UnityEngine;
 
 public class CivilianAI : MonoBehaviour
 {
-    public Transform[] waypoints; // Lista punktów docelowych
-    public float runSpeed = 10f; // Szybkoœæ biegu
+    public Transform[] waypoints; // Possible destinations (e.g. alarm buttons)
+    public float runSpeed = 10f;
 
-    public bool canRun = false; // Zmienna okreœlaj¹ca, czy przeciwnik mo¿e biec
+    public bool canRun = false; // Set to true when the civilian panics
 
     void Update()
     {
-        if (canRun && waypoints.Length > 0)
-        {
-            // ZnajdŸ najbli¿szy punkt docelowy
-            Transform nearestWaypoint = FindNearestWaypoint();
+        if (!canRun || waypoints == null || waypoints.Length == 0 || CompareTag("DeadEnemy"))
+            return;
 
-            // Przemieœæ siê w kierunku najbli¿szego punktu docelowego
-            if (nearestWaypoint != null)
-            {
-                // Obracaj postaæ w kierunku najbli¿szego punktu docelowego
-                transform.LookAt(nearestWaypoint);
+        Transform nearestWaypoint = FindNearestWaypoint();
+        if (nearestWaypoint == null)
+            return;
 
-                // Przemieœæ siê w kierunku najbli¿szego punktu docelowego
-                transform.position = Vector3.MoveTowards(transform.position, nearestWaypoint.position, runSpeed * Time.deltaTime);
-            }
-        }
+        // Turn towards the destination without tilting
+        Vector3 direction = nearestWaypoint.position - transform.position;
+        direction.y = 0f;
+        if (direction != Vector3.zero)
+            transform.rotation = Quaternion.LookRotation(direction);
+
+        transform.position = Vector3.MoveTowards(transform.position, nearestWaypoint.position, runSpeed * Time.deltaTime);
     }
 
     Transform FindNearestWaypoint()
@@ -33,10 +32,13 @@ public class CivilianAI : MonoBehaviour
 
         foreach (Transform waypoint in waypoints)
         {
-            float distanceToWaypoint = Vector3.Distance(transform.position, waypoint.position);
-            if (distanceToWaypoint < shortestDistance)
+            if (waypoint == null)
+                continue;
+
+            float distance = (transform.position - waypoint.position).sqrMagnitude;
+            if (distance < shortestDistance)
             {
-                shortestDistance = distanceToWaypoint;
+                shortestDistance = distance;
                 nearestWaypoint = waypoint;
             }
         }

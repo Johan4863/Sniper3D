@@ -2,36 +2,32 @@ using UnityEngine;
 
 public class ToggleNPCNamesVisibility : MonoBehaviour
 {
-    public GameObject[] npcNames; // Array to hold the NPC name objects
+    public GameObject[] npcNames; // NPC name labels
+
+    private bool namesVisible = false;
 
     void Start()
     {
-        // Set NPC names invisible by default
         SetNPCNamesVisibility(false);
     }
 
     void Update()
     {
-        // Toggle NPC names visibility when the "V" key is pressed
         if (Input.GetKeyDown(KeyCode.V))
-        {
-            ToggleNPCNames();
-        }
-    }
-
-    void ToggleNPCNames()
-    {
-        // Toggle visibility of NPC names
-        bool currentVisibility = npcNames[0].activeSelf; // Assuming all NPC names have the same visibility
-        SetNPCNamesVisibility(!currentVisibility);
+            SetNPCNamesVisibility(!namesVisible);
     }
 
     void SetNPCNamesVisibility(bool isVisible)
     {
-        // Set visibility of NPC names
+        namesVisible = isVisible;
+
+        if (npcNames == null)
+            return;
+
         foreach (GameObject npcName in npcNames)
         {
-            npcName.SetActive(isVisible);
+            if (npcName != null)
+                npcName.SetActive(isVisible);
         }
     }
 }

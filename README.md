@@ -23,3 +23,38 @@ In **Sniper3D**, you control a sniper on a tabletop environment filled with toy 
 - **Environmental Challenges**: Deal with challenges like an ant invading the table, drawing guards away to eliminate it, or rain from a flower pot affecting your shot accuracy and ability to lure guards.
 
 **Sniper3D** combines strategic planning, precision shooting, and dynamic challenges in a miniature world where every move counts. Are you ready to take on the tabletop sniper challenge?
+
+---
+
+## About this version
+
+This repository is a cleaned-up copy of the original work-in-progress project
+[Johan4863/01_UnityGame_Sniper3D_2024_wip](https://github.com/Johan4863/01_UnityGame_Sniper3D_2024_wip).
+The original repository is left untouched.
+
+**Unity version:** 2022.3.23f1 (LTS). Open the `Whispering Death` folder in Unity Hub.
+Main level: `Assets/Maps/sample.unity`, menu: `Assets/Maps/menu.unity`.
+
+### Controls
+
+| Key | Action |
+| --- | --- |
+| Mouse | Aim the laser sight |
+| Left mouse button | Shoot (1 s cooldown, 10 rounds) |
+| A / D | Switch to previous / next camera |
+| V | Intel view: show NPC names and color NPCs by role (red soldiers, gold target, blue civilians) |
+| R | Restart level |
+| Space | (Menu) start intro camera |
+
+### Fixes and improvements
+
+- **Builds work again:** `FieldOfViewEditor` (uses `UnityEditor`) moved to `Assets/Scripts/Editor`, so it is no longer compiled into player builds.
+- **Shooting:** one clear shooting path instead of two overlapping ones. Every shot uses ammo and plays a sound (missed shots used to be free and silent). Head hits are found through `GetComponentInParent`, and dead NPCs no longer soak up bullets.
+- **Laser sight:** the laser now shows on whichever camera is active (it used to disappear after switching cameras). The aim marker is created once and reused instead of being created and destroyed every frame, and it has no collider that could block the ray.
+- **Alarm:** wounding an NPC now alerts all NPCs that have an escape route. Before, it alerted one arbitrary NPC (`FindObjectOfType`).
+- **AI:** a dead target no longer keeps running along its escape route, and dead NPCs stop wobbling. Patrol and escape movement share one method.
+- **Intel view (V):** colors are toggled once per key press and the original colors are restored. Before, each NPC toggled every color, so with an even number of NPCs nothing changed, and "restoring" painted everything white.
+- **Cameras:** `CameraSwitcher` now starts on the configured camera with the correct index. NPC name labels face the active camera instead of `Camera.main`.
+- **Restart (R)** reloads by scene name, so it works even when the scene is not in Build Settings. Both maps were added to Build Settings.
+- `CameraMovement2.cs` renamed to `CameraMovement.cs` to match its class name (Unity requires this). Scripts with Polish comments were re-saved as UTF-8.
+- Null and empty-array guards added in the HUD, name toggle and image switcher; HUD updates only when ammo changes.

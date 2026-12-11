@@ -2,14 +2,14 @@ using UnityEngine;
 
 public class NPCNameFacingCamera : MonoBehaviour
 {
-    void Update()
+    void LateUpdate()
     {
-        // Find the active camera
-        Camera activeCamera = Camera.main;
-        if (activeCamera != null)
-        {
-            // Make the NPC name face the active camera
-            transform.LookAt(transform.position + activeCamera.transform.rotation * Vector3.forward, activeCamera.transform.rotation * Vector3.up);
-        }
+        // Use the camera the player is looking through, not just Camera.main
+        Camera activeCamera = CameraUtils.ActiveCamera;
+        if (activeCamera == null)
+            return;
+
+        Quaternion camRotation = activeCamera.transform.rotation;
+        transform.LookAt(transform.position + camRotation * Vector3.forward, camRotation * Vector3.up);
     }
 }

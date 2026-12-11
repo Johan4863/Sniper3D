@@ -1,117 +1,114 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System.Collections;
+using System.Collections.Generic;
 
 public class SimpleAI : MonoBehaviour
 {
-    // AI movement related variables
-    public Transform[] waypoints; // Array of waypoints AI will move towards
-    public Transform[] alertedRoute; // Array of waypoints AI will move towards when alerted
+    // Patrol route and escape route (used when alerted)
+    public Transform[] waypoints;
+    public Transform[] alertedRoute;
 
-    // Speed variables
-    public float speed = 5f; // Speed of AI movement
-    public float alertedSpeed = 10f; // Speed of AI movement when alerted
+    // Speeds
+    public float speed = 5f;
+    public float alertedSpeed = 10f;
 
-    // Delay variables
-    public float delayBetweenWaypoints = 1f; // Delay between reaching each waypoint
-    public float delayBetweenAlertedWaypoints = 0.6f; // Delay between waypoints when alerted
+    // Waiting time at each waypoint
+    public float delayBetweenWaypoints = 1f;
+    public float delayBetweenAlertedWaypoints = 0.6f;
 
-    // Rotation variables
-    public float rotationIntensity = 30f; // Intensity of wobbly movement
-    public float rotationSpeed = 5f; // Speed of rotation
+    // Toy-like wobble while walking
+    public float rotationIntensity = 30f;
+    public float rotationSpeed = 5f;
 
-    // Current waypoint index variables
-    private int currentWaypointIndex = 0; // Index of the current waypoint
-    private int currentEscapeRouteIndex = 0; // Index of the current waypoint when alerted
+    public bool targetAlerted = false;
 
-    // Time tracking variables
-    private float timeSinceReachedWaypoint = 0f; // Time elapsed since reaching the current waypoint
-    private float alertedWaipontTime = 0f; // Time elapsed since reaching the current waypoint when alerted
+    private int currentWaypointIndex = 0;
+    private int currentEscapeRouteIndex = 0;
+    private float waypointWaitTime = 0f;
+    private float alertedWaypointWaitTime = 0f;
+    private bool isDead = false;
+    private Coroutine wobbleRoutine;
 
-    // Other variables
-    private Vector3 originalPosition; // Original position of the AI
-    private bool isRed = false; // Flag to track if objects with the "Soldier" tag are currently red
-    private bool isGolden = false; // Flag to track if objects with the "Target" tag are currently golden
-    private bool isBlue = false; // Flag to track if objects with the "Civilian" tag are currently blue
-    private bool isDead = false; // Flag to track if object with tag "Soldier" is dead
-    public bool targetAlerted = false; // Flag to determine if the target has been alerted
+    // ---- Shared "intel view" (V key) state ----
+    // Every NPC has this component, so the toggle must run only once per key press,
+    // otherwise an even number of NPCs would cancel each other out.
+    private static bool highlightActive = false;
+    private static int lastToggleFrame = -1;
+    private static readonly Dictionary<Renderer, Color> originalColors = new Dictionary<Renderer, Color>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics()
+    {
+        highlightActive = false;
+        lastToggleFrame = -1;
+        originalColors.Clear();
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        highlightActive = false;
+        originalColors.Clear();
+    }
 
     void Start()
     {
-        originalPosition = transform.position; // Store the original position
-        StartCoroutine(WobblyMovement()); // Start the wobbly movement coroutine
+        wobbleRoutine = StartCoroutine(WobblyMovement());
     }
 
     void Update()
     {
-        if (alertedRoute.Length > 0 && targetAlerted)
+        if (!isDead && CompareTag("DeadEnemy"))
+            OnDeath();
+
+        if (Input.GetKeyDown(KeyCode.V) && lastToggleFrame != Time.frameCount)
         {
-            Vector3 targetPosition = alertedRoute[currentEscapeRouteIndex].position;
-            transform.position = Vector3.MoveTowards(transform.position, targetPosition, alertedSpeed * Time.deltaTime);
-            RotateTowards(targetPosition);
-
-            if (transform.position == targetPosition)
-            {
-                // Increment the time since reaching the waypoint
-                alertedWaipontTime += Time.deltaTime;
-
-                // Check if the delay between waypoints has been reached
-                if (alertedWaipontTime >= delayBetweenAlertedWaypoints)
-                {
-                    // Move to the next waypoint
-                    currentEscapeRouteIndex = (currentEscapeRouteIndex + 1) % alertedRoute.Length;
-
-                    // Reset the time since reaching the waypoint
-                    alertedWaipontTime = 0f;
-                }
-            }
+            lastToggleFrame = Time.frameCount;
+            ToggleHighlight();
         }
 
-        // Check if there are any waypoints to move towards
-        if (waypoints.Length > 0 && !targetAlerted)
+        if (isDead)
+            return;
+
+        if (targetAlerted && alertedRoute != null && alertedRoute.Length > 0)
+            FollowRoute(alertedRoute, ref currentEscapeRouteIndex, ref alertedWaypointWaitTime, alertedSpeed, delayBetweenAlertedWaypoints);
+        else if (!targetAlerted && waypoints != null && waypoints.Length > 0)
+            FollowRoute(waypoints, ref currentWaypointIndex, ref waypointWaitTime, speed, delayBetweenWaypoints);
+    }
+
+    void FollowRoute(Transform[] route, ref int index, ref float waitTime, float moveSpeed, float delay)
+    {
+        Vector3 targetPosition = route[index].position;
+        transform.position = Vector3.MoveTowards(transform.position, targetPosition, moveSpeed * Time.deltaTime);
+        RotateTowards(targetPosition);
+
+        if (transform.position == targetPosition)
         {
-            //Check if enemy is dead
-            if (gameObject.tag == "DeadEnemy")
+            waitTime += Time.deltaTime;
+            if (waitTime >= delay)
             {
-                isDead = true;
-            }
-            if (isDead == true) return;
-            // Move towards the current waypoint
-            Vector3 targetPosition = waypoints[currentWaypointIndex].position;
-            transform.position = Vector3.MoveTowards(transform.position, targetPosition, speed * Time.deltaTime);
-            RotateTowards(targetPosition);
-
-            // Check if the AI has reached the current waypoint
-            if (transform.position == targetPosition)
-            {
-                // Increment the time since reaching the waypoint
-                timeSinceReachedWaypoint += Time.deltaTime;
-
-                // Check if the delay between waypoints has been reached
-                if (timeSinceReachedWaypoint >= delayBetweenWaypoints)
-                {
-                    // Move to the next waypoint
-                    currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
-
-                    // Reset the time since reaching the waypoint
-                    timeSinceReachedWaypoint = 0f;
-
-                }
+                index = (index + 1) % route.Length;
+                waitTime = 0f;
             }
         }
+    }
 
-        // Check for input to toggle colors and NPC names visibility
-        if (Input.GetKeyDown(KeyCode.V))
+    void OnDeath()
+    {
+        isDead = true;
+        if (wobbleRoutine != null)
         {
-            ToggleSoldierColors();
-            ToggleTargetColors();
-            ToggleCivilianColors();
+            StopCoroutine(wobbleRoutine);
+            wobbleRoutine = null;
         }
     }
 
     void RotateTowards(Vector3 targetPosition)
     {
         Vector3 direction = targetPosition - transform.position;
-        direction.y = 0; // Keep the direction horizontal
+        direction.y = 0;
         if (direction != Vector3.zero)
         {
             Quaternion rotation = Quaternion.LookRotation(direction);
@@ -119,158 +116,55 @@ public class SimpleAI : MonoBehaviour
         }
     }
 
-
     IEnumerator WobblyMovement()
     {
+        WaitForSeconds wait = new WaitForSeconds(0.5f);
         while (true)
         {
-            // Apply random rotation for the wobbly movement
             Vector3 randomRotation = new Vector3(Random.Range(-rotationIntensity, rotationIntensity), 0f, Random.Range(-rotationIntensity, rotationIntensity));
             transform.Rotate(randomRotation);
-
-            // Wait for a short duration before applying the next rotation
-            yield return new WaitForSeconds(0.5f);
+            yield return wait;
         }
     }
 
-    
-
-    void ToggleSoldierColors()
+    // Colors NPCs by role (soldiers red, target gold, civilians blue) and restores
+    // their original colors when toggled off.
+    static void ToggleHighlight()
     {
-        GameObject[] soldiers = GameObject.FindGameObjectsWithTag("Soldier");
-        GameObject[] soldierHeads = GameObject.FindGameObjectsWithTag("SoldierHead");
+        highlightActive = !highlightActive;
 
-        foreach (GameObject soldier in soldiers)
+        if (highlightActive)
         {
-            Renderer renderer = soldier.GetComponent<Renderer>();
-            if (renderer != null)
-            {
-                if (isRed)
-                {
-                    // Change color back to original
-                    renderer.material.color = Color.white; // Change this to the original color
-                }
-                else
-                {
-                    // Change color to red
-                    renderer.material.color = Color.red;
-                }
-            }
+            ApplyColor(Color.red, "Soldier", "SoldierHead");
+            ApplyColor(Color.yellow, "Target", "TargetHead");
+            ApplyColor(Color.blue, "Civilian", "CivilianHead");
         }
-
-        foreach (GameObject head in soldierHeads)
+        else
         {
-            Renderer headRenderer = head.GetComponent<Renderer>();
-            if (headRenderer != null)
+            foreach (KeyValuePair<Renderer, Color> entry in originalColors)
             {
-                if (isRed)
-                {
-                    // Change color back to original
-                    headRenderer.material.color = Color.white; // Change this to the original color
-                }
-                else
-                {
-                    // Change color to red
-                    headRenderer.material.color = Color.red;
-                }
+                if (entry.Key != null)
+                    entry.Key.material.color = entry.Value;
             }
+            originalColors.Clear();
         }
-
-        isRed = !isRed; // Toggle the color state
     }
 
-    void ToggleTargetColors()
+    static void ApplyColor(Color color, params string[] tags)
     {
-        GameObject[] targets = GameObject.FindGameObjectsWithTag("Target");
-        GameObject[] targetHeads = GameObject.FindGameObjectsWithTag("TargetHead");
-
-        foreach (GameObject target in targets)
+        foreach (string tag in tags)
         {
-            Renderer renderer = target.GetComponent<Renderer>();
-            if (renderer != null)
+            foreach (GameObject obj in GameObject.FindGameObjectsWithTag(tag))
             {
-                if (isGolden)
-                {
-                    // Change color back to original
-                    renderer.material.color = Color.white; // Change this to the original color
-                }
-                else
-                {
-                    // Change color to golden
-                    renderer.material.color = Color.yellow;
-                }
+                Renderer renderer = obj.GetComponent<Renderer>();
+                if (renderer == null)
+                    continue;
+
+                if (!originalColors.ContainsKey(renderer))
+                    originalColors[renderer] = renderer.material.color;
+
+                renderer.material.color = color;
             }
         }
-
-        foreach (GameObject head in targetHeads)
-        {
-            Renderer headRenderer = head.GetComponent<Renderer>();
-            if (headRenderer != null)
-            {
-                if (isGolden)
-                {
-                    // Change color back to original
-                    headRenderer.material.color = Color.white; // Change this to the original color
-                }
-                else
-                {
-                    // Change color to golden
-                    headRenderer.material.color = Color.yellow;
-                }
-            }
-        }
-
-        isGolden = !isGolden; // Toggle the color state
     }
-
-
-
-    void ToggleCivilianColors()
-    {
-        GameObject[] civilians = GameObject.FindGameObjectsWithTag("Civilian");
-        GameObject[] civilianHeads = GameObject.FindGameObjectsWithTag("CivilianHead");
-
-        foreach (GameObject civilian in civilians)
-        {
-            Renderer renderer = civilian.GetComponent<Renderer>();
-            if (renderer != null)
-            {
-                if (isBlue)
-                {
-                    // Change color back to original
-                    renderer.material.color = Color.white; // Change this to the original color
-                }
-                else
-                {
-                    // Change color to blue
-                    renderer.material.color = Color.blue;
-                }
-            }
-        }
-
-        foreach (GameObject head in civilianHeads)
-        {
-            Renderer headRenderer = head.GetComponent<Renderer>();
-            if (headRenderer != null)
-            {
-                if (isBlue)
-                {
-                    // Change color back to original
-                    headRenderer.material.color = Color.white; // Change this to the original color
-                }
-                else
-                {
-                    // Change color to blue
-                    headRenderer.material.color = Color.blue;
-                }
-            }
-        }
-
-        isBlue = !isBlue; // Toggle the color state
-    }
-
-
-
-
 }
-

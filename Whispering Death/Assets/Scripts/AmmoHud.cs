@@ -1,16 +1,15 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class AmmoHud : MonoBehaviour
 {
-    // Public variables for bullet images
+    // Bullet icons shown in the HUD (one per round)
     public Image[] bulletImages;
 
-    // Ammo variable (max bullets 10)
     public int maxAmmo = 10;
     public int currentAmmo = 0;
+
+    public bool HasAmmo => currentAmmo > 0;
 
     void Start()
     {
@@ -18,42 +17,38 @@ public class AmmoHud : MonoBehaviour
         UpdateAmmoUI();
     }
 
-    void Update()
+    // Consumes one round. Returns false when the magazine is empty.
+    public bool TryConsumeAmmo()
     {
-        // Update the UI based on current ammo
+        if (currentAmmo <= 0)
+            return false;
+
+        currentAmmo--;
         UpdateAmmoUI();
+        return true;
     }
 
-    // Method to update the visibility of bullet images based on current ammo
-    void UpdateAmmoUI()
-    {
-        for (int i = 0; i < bulletImages.Length; i++)
-        {
-            // If the current index is less than the current ammo, show the bullet image
-            if (i < currentAmmo)
-            {
-                bulletImages[i].enabled = true;
-            }
-            // Otherwise, hide the bullet image
-            else
-            {
-                bulletImages[i].enabled = false;
-            }
-        }
-    }
-
-    // Method to set the current ammo
+    // Kept for backwards compatibility with older callers.
     public void SetAmmo()
     {
-        currentAmmo--;
-        // Update the UI to reflect the new ammo count
-        UpdateAmmoUI();
+        TryConsumeAmmo();
     }
 
-
-    // Public method to get the current ammo
     public int GetCurrentAmmo()
     {
         return currentAmmo;
+    }
+
+    // Show one bullet icon per remaining round
+    void UpdateAmmoUI()
+    {
+        if (bulletImages == null)
+            return;
+
+        for (int i = 0; i < bulletImages.Length; i++)
+        {
+            if (bulletImages[i] != null)
+                bulletImages[i].enabled = i < currentAmmo;
+        }
     }
 }
