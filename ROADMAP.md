@@ -77,7 +77,8 @@ Goal: one complete mission from start to finish, with alarm, score and a results
 | 2.10 | ✅ **Level 2 - The Desk:** big desk, runtime random layout (props, routes, NPCs, devices, viewpoints) | L | `LevelGenerator` |
 | 2.11 | ✅ **Loading screen:** turning toy model, funny tips, progress | S | |
 | 2.13 | ✅ **Sniper tricks:** accident kills (toppling stacks, electric shocks), bodies falling off the table are hidden, combos, score popups, rating, slow-motion final kill | M | |
-| 2.14 | **Hazards in Level 1** and more hazard types (swinging lamp, rolling can) | S | |
+| 2.14 | ✅ **Level 1 redo:** dinner-party table (4 x 6) with cover, five hazards on the routes, two guards | M | `table_level.py` |
+| 2.15 | **More hazard types** (swinging lamp, rolling can) | S | |
 | 2.12 | **More generated levels:** other themes (kitchen table, workshop bench) using `LevelGenerator` | M | |
 
 ---
