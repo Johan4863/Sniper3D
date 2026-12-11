@@ -32,7 +32,7 @@ This repository is a cleaned-up copy of the original work-in-progress project
 [Johan4863/01_UnityGame_Sniper3D_2024_wip](https://github.com/Johan4863/01_UnityGame_Sniper3D_2024_wip).
 The original repository is left untouched.
 
-**Unity version:** 2022.3.23f1 (LTS). Open the `Whispering Death` folder in Unity Hub.
+**Unity version:** Unity 6 (6000.3.10f1). The project was upgraded from 2022.3.23f1. Open the `Whispering Death` folder in Unity Hub.
 Main level: `Assets/Maps/sample.unity`, menu: `Assets/Maps/menu.unity`.
 
 ### Controls
@@ -67,4 +67,5 @@ different axis numbers there. All input goes through `Assets/Scripts/GameInput.c
 - **Restart (R)** reloads by scene name, so it works even when the scene is not in Build Settings. Both maps were added to Build Settings.
 - `CameraMovement2.cs` renamed to `CameraMovement.cs` to match its class name (Unity requires this). Scripts with Polish comments were re-saved as UTF-8.
 - Gamepad support through a central `GameInput` class (virtual crosshair, precise aim, all actions mapped).
+- Upgraded to Unity 6: TextMesh Pro sample scripts fixed for the new UV API, deprecated `FindObjectsOfType` replaced.
 - Null and empty-array guards added in the HUD, name toggle and image switcher; HUD updates only when ammo changes.

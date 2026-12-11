@@ -38,7 +38,7 @@ public class EnemyController : MonoBehaviour
     // NPCs without one would just stop patrolling, so they are skipped.
     static void AlertNPCs()
     {
-        foreach (SimpleAI ai in FindObjectsOfType<SimpleAI>())
+        foreach (SimpleAI ai in FindObjectsByType<SimpleAI>(FindObjectsSortMode.None))
         {
             if (ai.alertedRoute != null && ai.alertedRoute.Length > 0)
                 ai.targetAlerted = true;
