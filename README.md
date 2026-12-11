@@ -14,6 +14,8 @@ In **Sniper3D**, you control a sniper on a tabletop environment filled with toy 
 
 ## Planned Game Modes
 
+See **[ROADMAP.md](ROADMAP.md)** for the full plan: phases, tasks and open design questions.
+
 - **Night Mode**: Experience a darker setting where visibility is limited to areas lit by lamps or guards' flashlights.
 - **Pizza Escort Mode**: Escort a toy truck carrying a pineapple pizza while defending it from toy soldiers aiming to add ketchup. Preventing them from reaching the pizza is crucial for successfully escorting the truck to its destination.
 
