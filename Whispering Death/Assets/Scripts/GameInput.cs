@@ -6,7 +6,7 @@ using UnityEngine;
 /// Gameplay scripts ask this class instead of reading keys directly.
 ///
 /// Gamepad layout:
-///   Right stick / left stick  move the aim cursor (hold LT for precise aim)
+///   Right stick / left stick  move the aim cursor (hold LT for precise aim and a steadier camera)
 ///   RT or A                   shoot
 ///   LB / RB                   previous / next camera
 ///   Y                         intel view (NPC names and role colors)
@@ -60,6 +60,16 @@ public class GameInput : MonoBehaviour
             return Input.GetMouseButtonDown(0)
                 || Input.GetKeyDown(KeyCode.JoystickButton0)
                 || rightTriggerPressedThisFrame;
+        }
+    }
+
+    /// Right mouse button or LT: steady the camera (hold breath) / precise aim.
+    public static bool SteadyAimHeld
+    {
+        get
+        {
+            Refresh();
+            return Input.GetMouseButton(1) || leftTriggerHeld;
         }
     }
 

@@ -43,9 +43,9 @@ gamepad as soon as you touch it, and back when you move the mouse.
 | Action | Keyboard / mouse | Gamepad |
 | --- | --- | --- |
 | Aim | Mouse | Right or left stick (moves an on-screen crosshair) |
-| Precise aim | - | Hold LT (slower crosshair) |
+| Steady camera (hold breath) | Hold right mouse button | Hold LT (also slows the crosshair) |
 | Shoot (1 s cooldown, 10 rounds) | Left mouse button | RT or A |
-| Previous / next camera | A / D | LB / RB |
+| Walk to previous / next viewpoint | A / D | LB / RB |
 | Intel view: NPC names and role colors (red soldiers, gold target, blue civilians) | V | Y |
 | Restart level | R | Back / View |
 | Start (menu) | Space | A or Start |
@@ -66,6 +66,7 @@ different axis numbers there. All input goes through `Assets/Scripts/GameInput.c
 - **Cameras:** `CameraSwitcher` now starts on the configured camera with the correct index. NPC name labels face the active camera instead of `Camera.main`.
 - **Restart (R)** reloads by scene name, so it works even when the scene is not in Build Settings. Both maps were added to Build Settings.
 - `CameraMovement2.cs` renamed to `CameraMovement.cs` to match its class name (Unity requires this). Scripts with Polish comments were re-saved as UTF-8.
+- Cinematic camera: switching viewpoints walks one camera around the table along an arc (eased start/stop, footstep bob, sway) with a subtle handheld wobble while standing. Tunable on the `CameraSwitcher` component; turn off `cinematicTransitions` for hard cuts.
 - Gamepad support through a central `GameInput` class (virtual crosshair, precise aim, all actions mapped).
 - Upgraded to Unity 6: TextMesh Pro sample scripts fixed for the new UV API, deprecated `FindObjectsOfType` replaced.
 - Null and empty-array guards added in the HUD, name toggle and image switcher; HUD updates only when ammo changes.
