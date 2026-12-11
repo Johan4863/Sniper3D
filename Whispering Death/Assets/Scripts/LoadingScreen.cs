@@ -12,6 +12,7 @@ public class LoadingScreen : MonoBehaviour
 {
     const float MinimumTime = 3.5f;
     const float FadeTime = 0.6f;
+    const int StageLayer = 31;
     static readonly Vector3 StagePosition = new Vector3(0f, -500f, 0f);
 
     struct Tip
@@ -68,17 +69,15 @@ public class LoadingScreen : MonoBehaviour
     private Transform stage, model;
     private Camera stageCamera;
     private RenderTexture renderTexture;
-    static readonly Vector3 ModelCenter = new Vector3(0f, 0.3f, 0f);
+    static readonly Vector3 ModelCenter = new Vector3(0f, 0.5f, 0f);
     private float progress, shownProgress;
     private float fadeIn = 1f, fadeOut;
     private float spin, spinVelocity = 14f;
     private float lastDragTime = -1f;
-    private string levelName;
 
     IEnumerator Run(string sceneName)
     {
         tip = Tips[Random.Range(0, Tips.Length)];
-        levelName = sceneName == "sample" ? "The Table" : sceneName == "desk" ? "The Desk" : sceneName == "menu" ? "The Hideout" : sceneName;
         BuildStage();
 
         float start = Time.unscaledTime;
@@ -128,24 +127,42 @@ public class LoadingScreen : MonoBehaviour
         camGo.transform.SetParent(stage, false);
         stageCamera = camGo.AddComponent<Camera>();
         // Rendered into a texture that OnGUI draws above everything else (HUD, results, canvases)
-        renderTexture = new RenderTexture(1024, 1024, 24) { antiAliasing = 4 };
+        float rtScale = Mathf.Min(1f, 1920f / Mathf.Max(1, Screen.width));
+        renderTexture = new RenderTexture(Mathf.Max(64, Mathf.RoundToInt(Screen.width * rtScale)), Mathf.Max(64, Mathf.RoundToInt(Screen.height * rtScale)), 24) { antiAliasing = 4 };
         stageCamera.targetTexture = renderTexture;
-        PlaceCamera(0f);
         stageCamera.clearFlags = CameraClearFlags.SolidColor;
-        stageCamera.backgroundColor = new Color(0.015f, 0.015f, 0.018f);
-        stageCamera.fieldOfView = 30f;
+        stageCamera.backgroundColor = Color.black;
+        stageCamera.fieldOfView = 32f;
         stageCamera.nearClipPlane = 0.05f;
-        stageCamera.farClipPlane = 6f;
+        stageCamera.farClipPlane = 10f;
         stageCamera.depth = 100f;
+        PlaceCamera(0f);
 
-        // Dramatic key light from above and a cold rim from behind
-        AddLight("Key", new Vector3(0.6f, 1.6f, -0.8f), new Color(1f, 0.92f, 0.8f), 3.5f);
-        AddLight("Rim", new Vector3(-0.8f, 0.8f, 1.2f), new Color(0.55f, 0.65f, 1f), 2.5f);
+        // Low-key lighting: hard warm key from the upper left, cold rim behind, almost no fill
+        AddLight("Key", new Vector3(-1.3f, 1.6f, -1.1f), new Color(1f, 0.9f, 0.78f), 3.2f);
+        AddLight("Rim", new Vector3(1.1f, 1.3f, 1.0f), new Color(0.6f, 0.7f, 1f), 2.2f);
+        AddLight("Fill", new Vector3(1.2f, 0.3f, -1.6f), new Color(0.5f, 0.45f, 0.4f), 0.35f);
 
         model = new GameObject("Model").transform;
         model.SetParent(stage, false);
         model.localPosition = new Vector3(0f, 0f, 0f);
         BuildModel(tip.model);
+
+        // Only our lights touch the model: own layer, old scene lights masked off, dark ambient.
+        // The old scene is about to be unloaded, so these changes do not need undoing.
+        foreach (Transform t in stage.GetComponentsInChildren<Transform>(true))
+            t.gameObject.layer = StageLayer;
+        stageCamera.cullingMask = 1 << StageLayer;
+        foreach (Light light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+        {
+            if (light.transform.IsChildOf(stage))
+                light.cullingMask = 1 << StageLayer;
+            else
+                light.cullingMask &= ~(1 << StageLayer);
+        }
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.03f, 0.03f, 0.035f);
+        RenderSettings.fog = false;
     }
 
     void AddLight(string name, Vector3 local, Color color, float intensity)
@@ -157,7 +174,7 @@ public class LoadingScreen : MonoBehaviour
         light.type = LightType.Point;
         light.color = color;
         light.intensity = intensity;
-        light.range = 3f;
+        light.range = 5f;
     }
 
     GameObject Part(PrimitiveType type, Vector3 local, Vector3 scale, Color color, Vector3 euler = default)
@@ -238,9 +255,10 @@ public class LoadingScreen : MonoBehaviour
 
         // Fit the model to the frame and centre it
         Bounds bounds = ModelBounds();
-        model.localScale = Vector3.one * (0.45f / Mathf.Max(0.2f, Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z)));
+        // About one unit tall: the camera frames it to fill most of the screen height
+        model.localScale = Vector3.one * (1f / Mathf.Max(0.2f, Mathf.Max(bounds.size.y, bounds.size.x * 0.85f, bounds.size.z * 0.85f)));
         bounds = ModelBounds();
-        model.position += new Vector3(StagePosition.x - bounds.center.x, StagePosition.y + 0.3f - bounds.center.y, StagePosition.z - bounds.center.z);
+        model.position += StagePosition + ModelCenter - bounds.center;
     }
 
     Bounds ModelBounds()
@@ -282,12 +300,18 @@ public class LoadingScreen : MonoBehaviour
         if (stageCamera == null)
             return;
         Transform t = stageCamera.transform;
-        t.localPosition = new Vector3(Mathf.Sin(time * 0.2f) * 0.05f, 0.42f, -1.7f + Mathf.Sin(time * 0.13f) * 0.06f);
-        t.localRotation = Quaternion.LookRotation(ModelCenter - t.localPosition);
+        // Model on the left third of the screen: shift the camera (not its aim) to the right
+        float visibleHeight = 2f * 2.1f * Mathf.Tan(stageCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float shift = visibleHeight * stageCamera.aspect * 0.17f;
+        var drift = new Vector3(Mathf.Sin(time * 0.17f) * 0.04f, Mathf.Sin(time * 0.11f) * 0.02f, Mathf.Sin(time * 0.13f) * 0.06f);
+        t.localPosition = ModelCenter + new Vector3(shift, 0.12f, -2.1f) + drift;
+        t.localRotation = Quaternion.LookRotation(ModelCenter + new Vector3(shift, 0f, 0f) - t.localPosition);
     }
 
     void OnDestroy()
     {
+        if (smoke != null)
+            Destroy(smoke);
         if (renderTexture != null)
         {
             if (stageCamera != null)
@@ -299,7 +323,50 @@ public class LoadingScreen : MonoBehaviour
 
     // ---- UI ----
 
-    private GUIStyle titleStyle, textStyle, smallStyle;
+    private GUIStyle textStyle;
+    private Texture2D smoke;
+    private float styleScale = -1f;
+
+    static Font tipFont;
+
+    static Font TipFont
+    {
+        get
+        {
+            if (tipFont == null)
+                tipFont = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift SemiLight Condensed", "Bahnschrift Condensed", "Arial Narrow", "Bahnschrift", "Arial" }, 48);
+            return tipFont;
+        }
+    }
+
+    /// Soft tiling noise, strongest at the bottom, for the drifting smoke.
+    static Texture2D BuildSmoke()
+    {
+        const int w = 256, h = 128;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat };
+        var pixels = new Color[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            float fall = Mathf.Pow(1f - y / (float)(h - 1), 1.6f);
+            for (int x = 0; x < w; x++)
+            {
+                float n = 0f, amp = 0.5f, freq = 1f;
+                for (int o = 0; o < 4; o++)
+                {
+                    // Sample on a circle in x so the texture tiles horizontally
+                    float a = x / (float)w * Mathf.PI * 2f;
+                    n += amp * Mathf.PerlinNoise(10f + Mathf.Cos(a) * 1.3f * freq, 10f + Mathf.Sin(a) * 1.3f * freq + y / (float)h * 2.5f * freq);
+                    amp *= 0.5f;
+                    freq *= 2f;
+                }
+                float alpha = Mathf.Clamp01((n - 0.35f) * 1.8f) * fall;
+                pixels[y * w + x] = new Color(0.75f, 0.75f, 0.78f, alpha);
+            }
+        }
+        tex.SetPixels(pixels);
+        tex.Apply();
+        return tex;
+    }
 
     void OnGUI()
     {
@@ -309,54 +376,70 @@ public class LoadingScreen : MonoBehaviour
             spinVelocity = -Event.current.delta.x / Mathf.Max(Time.unscaledDeltaTime, 0.001f) * 0.3f;
             lastDragTime = Time.unscaledTime;
         }
+
         float scale = Screen.height / 1080f;
-        if (titleStyle == null || titleStyle.fontSize != Mathf.RoundToInt(30 * scale))
+        if (!Mathf.Approximately(styleScale, scale))
         {
-            Font font = WorldLabel.SharedFont;
-            titleStyle = new GUIStyle { font = font, fontSize = Mathf.RoundToInt(30 * scale), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.92f, 0.88f, 0.8f) } };
-            textStyle = new GUIStyle { font = font, fontSize = Mathf.RoundToInt(24 * scale), alignment = TextAnchor.UpperCenter, wordWrap = true, normal = { textColor = new Color(0.85f, 0.82f, 0.75f, 0.9f) } };
-            smallStyle = new GUIStyle { font = font, fontSize = Mathf.RoundToInt(16 * scale), alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(1f, 1f, 1f, 0.4f) } };
+            styleScale = scale;
+            textStyle = new GUIStyle
+            {
+                font = TipFont, fontSize = Mathf.RoundToInt(34 * scale), alignment = TextAnchor.LowerRight, wordWrap = true,
+                normal = { textColor = new Color(0.93f, 0.92f, 0.88f) },
+            };
         }
+        if (smoke == null)
+            smoke = BuildSmoke();
 
         Texture2D white = Texture2D.whiteTexture;
         Color baseColor = GUI.color;
+        var screen = new Rect(0, 0, Screen.width, Screen.height);
 
         if (stage != null)
         {
             // Opaque backdrop hides whatever the old scene still draws, then the model
-            GUI.color = new Color(0.015f, 0.015f, 0.018f, 1f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), white);
+            GUI.color = Color.black;
+            GUI.DrawTexture(screen, white);
             if (renderTexture != null)
             {
                 GUI.color = Color.white;
-                float size = Screen.height * 0.7f;
-                GUI.DrawTexture(new Rect((Screen.width - size) * 0.5f, Screen.height * 0.03f, size, size), renderTexture, ScaleMode.ScaleToFit, false);
+                GUI.DrawTexture(screen, renderTexture, ScaleMode.ScaleAndCrop, false);
             }
 
-            GUI.color = Color.white;
-            float w = Mathf.Min(1100 * scale, Screen.width - 80 * scale);
-            float x = (Screen.width - w) * 0.5f;
-            float y = Screen.height - 220 * scale;
-            GUI.Label(new Rect(x, y, w, 40 * scale), tip.title.ToUpperInvariant(), titleStyle);
-            GUI.color = new Color(0.9f, 0.85f, 0.75f, 0.35f);
-            GUI.DrawTexture(new Rect(Screen.width * 0.5f - 160 * scale, y + 46 * scale, 320 * scale, 1.5f * scale), white);
-            GUI.color = Color.white;
-            if (!string.IsNullOrEmpty(tip.text))
-                GUI.Label(new Rect(x, y + 62 * scale, w, 100 * scale), tip.text, textStyle);
+            // Smoke drifting along the bottom, two layers at different speeds
+            float t = Time.unscaledTime;
+            var smokeRect = new Rect(0, Screen.height * 0.45f, Screen.width, Screen.height * 0.55f);
+            GUI.color = new Color(1f, 1f, 1f, 0.16f);
+            GUI.DrawTextureWithTexCoords(smokeRect, smoke, new Rect(t * 0.012f, 0f, 1.2f, 1f));
+            GUI.color = new Color(1f, 1f, 1f, 0.1f);
+            GUI.DrawTextureWithTexCoords(smokeRect, smoke, new Rect(0.37f - t * 0.007f, 0f, 0.8f, 1f));
 
-            // Progress, bottom right
-            GUI.Label(new Rect(Screen.width - 460 * scale, Screen.height - 62 * scale, 400 * scale, 24 * scale), "Loading  " + levelName, smallStyle);
-            GUI.color = new Color(1f, 1f, 1f, 0.12f);
-            GUI.DrawTexture(new Rect(Screen.width - 360 * scale, Screen.height - 32 * scale, 300 * scale, 3 * scale), white);
-            GUI.color = new Color(0.95f, 0.88f, 0.75f, 0.8f);
-            GUI.DrawTexture(new Rect(Screen.width - 360 * scale, Screen.height - 32 * scale, 300 * scale * shownProgress, 3 * scale), white);
+            // Tip, bottom right, with a soft shadow
+            if (!string.IsNullOrEmpty(tip.text))
+            {
+                float width = Mathf.Min(720 * scale, Screen.width * 0.42f);
+                var area = new Rect(Screen.width - width - 95 * scale, Screen.height * 0.6f, width, Screen.height * 0.24f);
+                Color text = textStyle.normal.textColor;
+                textStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(area.x + 2 * scale, area.y + 2 * scale, area.width, area.height), tip.text, textStyle);
+                textStyle.normal.textColor = text;
+                GUI.Label(area, tip.text, textStyle);
+            }
+
+            // Thin progress line at the bottom
+            float barWidth = 260 * scale;
+            var bar = new Rect((Screen.width - barWidth) * 0.5f, Screen.height - 46 * scale, barWidth, 2 * scale);
+            GUI.color = new Color(1f, 1f, 1f, 0.1f);
+            GUI.DrawTexture(bar, white);
+            GUI.color = new Color(0.95f, 0.9f, 0.8f, 0.55f);
+            GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * shownProgress, bar.height), white);
         }
 
         float black = Mathf.Max(fadeIn, fadeOut);
         if (black > 0f)
         {
             GUI.color = new Color(0f, 0f, 0f, black);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), white);
+            GUI.DrawTexture(screen, white);
         }
         GUI.color = baseColor;
     }
