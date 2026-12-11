@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemyController : MonoBehaviour
@@ -9,6 +10,29 @@ public class EnemyController : MonoBehaviour
     private bool isAlive = true;
 
     public bool IsAlive => isAlive;
+
+    // All active NPCs (used by aim assist)
+    private static readonly List<EnemyController> all = new List<EnemyController>();
+    public static IReadOnlyList<EnemyController> All => all;
+
+    // Body and head colliders of this NPC
+    public Collider[] Colliders { get; private set; } = new Collider[0];
+
+    private void Awake()
+    {
+        Colliders = GetComponentsInChildren<Collider>();
+    }
+
+    private void OnEnable()
+    {
+        if (!all.Contains(this))
+            all.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        all.Remove(this);
+    }
 
     private void Start()
     {

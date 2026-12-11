@@ -55,6 +55,14 @@ controllers; button names above use the Xbox layout). *Active Input Handling* mu
 to **Both** in *Project Settings > Player*. With only the legacy Input Manager, just XInput
 (Xbox) pads on Windows are supported. All input goes through `Assets/Scripts/GameInput.cs`.
 
+**Aim assist** (`Assets/Scripts/AimAssist.cs`), strongest on controller:
+
+- *Friction:* the crosshair slows down over a target.
+- *Magnetism:* while you move the stick, the crosshair is gently pulled towards a nearby target.
+- *Tracking:* once on a target, the crosshair follows it as the NPC walks or the camera walks around the table.
+- *Bullet magnetism:* a narrow miss is redirected to the nearest target (small radius on mouse, larger on controller).
+- The crosshair turns yellow while locked on. Only living, visible soldiers and targets are assisted; civilians are ignored so the assist never helps you hit them. All strengths are static fields in `AimAssist` (`AimAssist.Enabled = false` turns it off).
+
 ### Fixes and improvements
 
 - **Builds work again:** `FieldOfViewEditor` (uses `UnityEditor`) moved to `Assets/Scripts/Editor`, so it is no longer compiled into player builds.
@@ -67,6 +75,7 @@ to **Both** in *Project Settings > Player*. With only the legacy Input Manager, 
 - **Restart (R)** reloads by scene name, so it works even when the scene is not in Build Settings. Both maps were added to Build Settings.
 - `CameraMovement2.cs` renamed to `CameraMovement.cs` to match its class name (Unity requires this). Scripts with Polish comments were re-saved as UTF-8.
 - Cinematic camera: switching viewpoints walks one camera around the table along an arc (eased start/stop, footstep bob, sway) with a subtle handheld wobble while standing. Tunable on the `CameraSwitcher` component; turn off `cinematicTransitions` for hard cuts.
+- Aim assist (friction, magnetism, tracking, bullet magnetism), tuned mainly for controller.
 - Scene hierarchy organized into categories with colored separators (`--- NAME ---` objects, drawn by `HierarchySeparators.cs`, tagged EditorOnly). Use *GameObject > Create Separator* to add more.
 - Gamepad support through a central `GameInput` class (virtual crosshair, precise aim, all actions mapped).
 - Upgraded to Unity 6: TextMesh Pro sample scripts fixed for the new UV API, deprecated `FindObjectsOfType` replaced.

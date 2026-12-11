@@ -99,15 +99,26 @@ public class LaserController : MonoBehaviour
         if (audioSource != null && shootingSound != null)
             audioSource.PlayOneShot(shootingSound);
 
-        if (!hasHit)
-            return;
+        Collider hitCollider = hasHit ? hit.collider : null;
 
         // Colliders for heads may be child objects, so look up the hierarchy
-        EnemyController enemy = hit.collider.GetComponentInParent<EnemyController>();
+        EnemyController enemy = hitCollider != null ? hitCollider.GetComponentInParent<EnemyController>() : null;
+
+        // Bullet magnetism: a narrow miss is redirected to the nearest visible target
+        if (enemy == null || !enemy.IsAlive)
+        {
+            float radius = Screen.height * (GameInput.UsingGamepad ? AimAssist.GamepadBulletRadius : AimAssist.MouseBulletRadius);
+            if (AimAssist.TryFindTarget(playerCamera, GameInput.AimScreenPosition, radius, out AimAssist.Target target))
+            {
+                hitCollider = target.collider;
+                enemy = target.enemy;
+            }
+        }
+
         if (enemy == null || !enemy.IsAlive)
             return;
 
-        enemy.TakeDamage(IsHead(hit.collider) ? HeadDamage : BodyDamage);
+        enemy.TakeDamage(IsHead(hitCollider) ? HeadDamage : BodyDamage);
     }
 
     static bool IsBody(Collider collider)

@@ -44,6 +44,11 @@ public class GameInput : MonoBehaviour
     private static bool rightTriggerHeld;
     private static bool rightTriggerPressedThisFrame;
     private static bool leftTriggerHeld;
+
+    // Aim assist state
+    private static Collider trackedCollider;
+    private static Vector2 trackedScreenPosition;
+    private static bool assistOnTarget;
 #pragma warning disable 0414 // only used by the legacy backend
     private static bool axesAvailable = true;
 #pragma warning restore 0414
@@ -112,6 +117,8 @@ public class GameInput : MonoBehaviour
         rightTriggerHeld = false;
         rightTriggerPressedThisFrame = false;
         leftTriggerHeld = false;
+        trackedCollider = null;
+        assistOnTarget = false;
         axesAvailable = true;
     }
 
@@ -180,14 +187,73 @@ public class GameInput : MonoBehaviour
         else if (gamepadUsed)
             SetGamepadMode(true);
 
-        if (usingGamepad && stick != Vector2.zero)
+        if (usingGamepad)
+            UpdateVirtualCursor(stick);
+        else
+            trackedCollider = null;
+    }
+
+    static void UpdateVirtualCursor(Vector2 stick)
+    {
+        float dt = Time.unscaledDeltaTime;
+        Camera camera = CameraUtils.ActiveCamera;
+        bool assist = AimAssist.Enabled && camera != null;
+
+        // 1) Tracking: follow the on-screen motion of the target under the crosshair
+        if (assist && trackedCollider != null)
+        {
+            EnemyController trackedEnemy = trackedCollider.GetComponentInParent<EnemyController>();
+            if (AimAssist.IsAssistable(trackedEnemy)
+                && AimAssist.TryGetScreenPosition(camera, trackedCollider, out Vector2 newPosition)
+                && Vector2.Distance(virtualCursor, trackedScreenPosition) <= Screen.height * AimAssist.TrackingRadius)
+            {
+                virtualCursor += (newPosition - trackedScreenPosition) * AimAssist.TrackingStrength;
+            }
+        }
+
+        // 2) Find the target near the crosshair
+        AimAssist.Target target = default;
+        bool hasTarget = assist && AimAssist.TryFindTarget(camera, virtualCursor, Screen.height * AimAssist.GamepadRadius, out target);
+        float closeness = hasTarget ? 1f - target.screenDistance / (Screen.height * AimAssist.GamepadRadius) : 0f;
+
+        // 3) Stick movement with friction and magnetism
+        if (stick != Vector2.zero)
         {
             // Squared response curve: fine control near the center, fast at full tilt
             Vector2 curved = stick * stick.magnitude;
             float speed = Screen.height * CursorSpeed * (leftTriggerHeld ? PreciseAimMultiplier : 1f);
-            virtualCursor += curved * speed * Time.unscaledDeltaTime;
-            virtualCursor.x = Mathf.Clamp(virtualCursor.x, 0f, Screen.width);
-            virtualCursor.y = Mathf.Clamp(virtualCursor.y, 0f, Screen.height);
+
+            if (hasTarget)
+                speed *= Mathf.Lerp(1f, AimAssist.GamepadSlowdown, closeness);
+
+            virtualCursor += curved * speed * dt;
+
+            if (hasTarget)
+            {
+                Vector2 toTarget = target.screenPosition - virtualCursor;
+                // Do not pull against a clear attempt to move away
+                if (toTarget.sqrMagnitude > 0.01f && Vector2.Dot(stick.normalized, toTarget.normalized) > -0.3f)
+                {
+                    float pull = AimAssist.GamepadMagnetism * speed * stick.magnitude * closeness * dt;
+                    virtualCursor += Vector2.ClampMagnitude(toTarget, pull);
+                }
+            }
+        }
+
+        virtualCursor.x = Mathf.Clamp(virtualCursor.x, 0f, Screen.width);
+        virtualCursor.y = Mathf.Clamp(virtualCursor.y, 0f, Screen.height);
+
+        // 4) Remember the target for next frame's tracking
+        if (hasTarget)
+        {
+            trackedCollider = target.collider;
+            trackedScreenPosition = target.screenPosition;
+            assistOnTarget = Vector2.Distance(virtualCursor, target.screenPosition) <= Screen.height * AimAssist.TrackingRadius;
+        }
+        else
+        {
+            trackedCollider = null;
+            assistOnTarget = false;
         }
     }
 
@@ -365,7 +431,8 @@ public class GameInput : MonoBehaviour
         float gap = size * 0.35f;
 
         Color previous = GUI.color;
-        GUI.color = new Color(1f, 0.15f, 0.15f, 0.9f);
+        // Brighter, warmer crosshair while aim assist is locked on
+        GUI.color = assistOnTarget ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(1f, 0.15f, 0.15f, 0.9f);
         Texture2D tex = Texture2D.whiteTexture;
         GUI.DrawTexture(new Rect(x - size, y - thickness * 0.5f, size - gap, thickness), tex);
         GUI.DrawTexture(new Rect(x + gap, y - thickness * 0.5f, size - gap, thickness), tex);
