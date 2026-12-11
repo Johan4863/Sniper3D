@@ -43,6 +43,9 @@ public class CameraSwitcher : MonoBehaviour
 
     private int currentCameraIndex = 0;
 
+    /// <summary>The camera the player is looking through, if a switcher exists in the scene.</summary>
+    public static Camera Current { get; private set; }
+
     // Cinematic state
     private Camera operatorCamera;
     private Pose[] viewpoints;
@@ -71,10 +74,31 @@ public class CameraSwitcher : MonoBehaviour
         if (startingCameraIndexes != null && startingCameraIndexes.Length > 0)
             startIndex = Mathf.Clamp(startingCameraIndexes[0], 0, cameras.Length - 1);
 
+        DisableStrayCameras();
+
         if (cinematicTransitions)
             SetupOperatorCamera(startIndex);
         else
             ActivateOnly(startIndex);
+    }
+
+    void OnDestroy()
+    {
+        Current = null;
+    }
+
+    // Other cameras that render to the screen would draw over the player's view
+    // (and the laser would be aimed from the wrong one), so turn them off.
+    void DisableStrayCameras()
+    {
+        foreach (Camera cam in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+        {
+            if (cam.targetTexture != null || System.Array.IndexOf(cameras, cam) >= 0)
+                continue;
+            if (cam.GetComponentInParent<Canvas>() != null)
+                continue;
+            cam.enabled = false;
+        }
     }
 
     void Update()
@@ -117,6 +141,7 @@ public class CameraSwitcher : MonoBehaviour
             if (cameras[i] != null)
                 cameras[i].gameObject.SetActive(i == cameraIndex);
         }
+        Current = cameras[cameraIndex];
     }
 
     // ---- Cinematic mode ----
@@ -146,6 +171,7 @@ public class CameraSwitcher : MonoBehaviour
         center = orbitCenter != null ? orbitCenter.position : sum / count;
 
         operatorCamera = cameras[startIndex];
+        Current = operatorCamera;
 
         foreach (Camera cam in cameras)
         {

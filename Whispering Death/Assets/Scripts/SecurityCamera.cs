@@ -80,7 +80,7 @@ public class SecurityCamera : MonoBehaviour
         {
             float length = hit.distance;
             GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pole.name = "Pole";
+            pole.name = name + " Pole";
             Destroy(pole.GetComponent<Collider>());
             pole.transform.position = transform.position + Vector3.down * (length * 0.5f);
             pole.transform.localScale = new Vector3(s * 0.25f, length * 0.5f, s * 0.25f);

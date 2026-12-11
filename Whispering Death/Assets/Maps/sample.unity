@@ -4981,7 +4981,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8350877}
-  - {fileID: 1709867851}
   - {fileID: 1424490482}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -7485,7 +7484,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1234402430}
   m_Layer: 0
-  m_Name: Virtual Cameras (unused)
+  m_Name: Extra Viewpoints
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7772,6 +7771,7 @@ SceneRoots:
   - {fileID: 1212652458}
   - {fileID: 1100430759}
   - {fileID: 1402319238}
+  - {fileID: 1709867851}
   - {fileID: 2137855094}
   - {fileID: 1077506301}
   - {fileID: 517997854}

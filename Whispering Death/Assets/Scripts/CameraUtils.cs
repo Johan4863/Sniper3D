@@ -20,13 +20,20 @@ public static class CameraUtils
             cachedFrame = Time.frameCount;
             cachedCamera = null;
 
+            Camera switcherCamera = CameraSwitcher.Current;
+            if (switcherCamera != null && switcherCamera.isActiveAndEnabled)
+            {
+                cachedCamera = switcherCamera;
+                return cachedCamera;
+            }
+
+            // Otherwise the screen shows the enabled camera with the highest depth
             foreach (Camera camera in Camera.allCameras)
             {
-                if (camera.isActiveAndEnabled)
-                {
+                if (!camera.isActiveAndEnabled || camera.targetTexture != null)
+                    continue;
+                if (cachedCamera == null || camera.depth >= cachedCamera.depth)
                     cachedCamera = camera;
-                    break;
-                }
             }
 
             if (cachedCamera == null)

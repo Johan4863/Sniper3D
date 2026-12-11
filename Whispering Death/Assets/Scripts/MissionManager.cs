@@ -61,7 +61,16 @@ public class MissionManager : MonoBehaviour
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (mode != LoadSceneMode.Single)
+        if (mode == LoadSceneMode.Single)
+            CreateIfNeeded();
+    }
+
+    // The editor does not always report the first scene of a play session through
+    // sceneLoaded, so check again once it is loaded.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void CreateIfNeeded()
+    {
+        if (Instance != null)
             return;
 
         if (FindObjectsByType<EnemyController>(FindObjectsSortMode.None).Length > 0)

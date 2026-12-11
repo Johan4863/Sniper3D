@@ -46,14 +46,16 @@ public class GameInput : MonoBehaviour
     private static bool rightTriggerPressedThisFrame;
     private static bool leftTriggerHeld;
     private static Vector2 lastRawStick;
+    private static Vector2 stickRest;
+    private static bool stickRestKnown;
+    private static bool rightTriggerArmed;
+    private static bool leftTriggerArmed;
 
     // Aim assist state
     private static Collider trackedCollider;
     private static Vector2 trackedScreenPosition;
     private static bool assistOnTarget;
-#pragma warning disable 0414 // only used by the legacy backend
     private static bool axesAvailable = true;
-#pragma warning restore 0414
 
     // ---- Public API ----
 
@@ -134,6 +136,11 @@ public class GameInput : MonoBehaviour
         trackedCollider = null;
         assistOnTarget = false;
         axesAvailable = true;
+        stickRestKnown = false;
+        rightTriggerArmed = false;
+        leftTriggerArmed = false;
+        joystickCheckTime = -1f;
+        legacyChecked = false;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -183,17 +190,30 @@ public class GameInput : MonoBehaviour
         float rightTrigger = PadRightTrigger();
         float leftTrigger = PadLeftTrigger();
 
-        bool rightHeldNow = rightTrigger > TriggerThreshold;
+        // A trigger only counts once it has been seen released. A stuck or mis-mapped
+        // axis (e.g. one resting at 1 on a non-Xbox pad with the legacy Input Manager)
+        // then never fires shots or steals control from the mouse.
+        if (rightTrigger < TriggerThreshold * 0.5f) rightTriggerArmed = true;
+        if (leftTrigger < TriggerThreshold * 0.5f) leftTriggerArmed = true;
+
+        bool rightHeldNow = rightTriggerArmed && rightTrigger > TriggerThreshold;
         rightTriggerPressedThisFrame = rightHeldNow && !rightTriggerHeld;
         rightTriggerHeld = rightHeldNow;
-        bool leftHeldNow = leftTrigger > TriggerThreshold;
+        bool leftHeldNow = leftTriggerArmed && leftTrigger > TriggerThreshold;
         bool leftTriggerPressedThisFrame = leftHeldNow && !leftTriggerHeld;
         leftTriggerHeld = leftHeldNow;
 
-        // Only a *change* in stick input counts as "the player picked up the gamepad".
-        // A stuck or mis-mapped axis (e.g. a trigger resting at -1 on a non-Xbox pad
-        // with the legacy Input Manager) must never steal control from the mouse.
-        bool stickMoved = stick != Vector2.zero && (stick - lastRawStick).magnitude > 0.15f;
+        // Only a *change* in stick input counts as "the player picked up the gamepad",
+        // measured against the first reading so a stick stuck at an angle is ignored.
+        if (!stickRestKnown)
+        {
+            stickRestKnown = true;
+            stickRest = stick;
+            lastRawStick = stick;
+        }
+        bool stickMoved = stick != Vector2.zero
+            && (stick - lastRawStick).magnitude > 0.15f
+            && (stick - stickRest).magnitude > 0.3f;
         lastRawStick = stick;
 
         // Decide which device is in use
@@ -305,10 +325,72 @@ public class GameInput : MonoBehaviour
     enum GameKey { A, D, V, R, Space, Enter, Escape, F5 }
     enum PadButton { South, North, West, East, LeftShoulder, RightShoulder, Select, Start }
 
+    // Picks the backend at runtime. The Input System package is used when its devices
+    // exist. If the project setting was changed but the editor not restarted, the
+    // package compiles but has no devices, so the legacy Input Manager is used instead.
+    private static bool legacyChecked;
+    private static bool legacyAvailable;
+    private static bool warnedNoBackend;
+
+#if ENABLE_INPUT_SYSTEM
+    static bool UseNewInput => Keyboard.current != null || Mouse.current != null || Gamepad.current != null;
+#else
+    static bool UseNewInput => false;
+#endif
+
+    static bool UseLegacyInput
+    {
+        get
+        {
+            if (UseNewInput)
+                return false;
+
+            if (!legacyChecked)
+            {
+                legacyChecked = true;
+                try
+                {
+                    Vector3 unused = Input.mousePosition;
+                    legacyAvailable = true;
+                }
+                catch (InvalidOperationException)
+                {
+                    legacyAvailable = false;
+                }
+
+                if (!legacyAvailable && !warnedNoBackend)
+                {
+                    warnedNoBackend = true;
+                    Debug.LogWarning("No input backend is running. Set Project Settings > Player > Active Input Handling to 'Both' and restart Unity.");
+                }
+            }
+            return legacyAvailable;
+        }
+    }
+
+    static bool KeyPressed(GameKey key) => UseNewInput ? NewKeyPressed(key) : UseLegacyInput && LegacyKeyPressed(key);
+    static bool MouseLeftPressed() => UseNewInput ? NewMouseLeftPressed() : UseLegacyInput && LegacyMouseLeftPressed();
+    static bool MouseRightPressed() => UseNewInput ? NewMouseRightPressed() : UseLegacyInput && LegacyMouseRightPressed();
+    static bool MouseRightHeld() => UseNewInput ? NewMouseRightHeld() : UseLegacyInput && LegacyMouseRightHeld();
+    static bool PadPressed(PadButton button) => UseNewInput ? NewPadPressed(button) : UseLegacyInput && LegacyPadPressed(button);
+    static bool AnyPadButtonPressed() => UseNewInput ? NewAnyPadButtonPressed() : UseLegacyInput && LegacyAnyPadButtonPressed();
+    static float PadLeftTrigger() => UseNewInput ? NewPadLeftTrigger() : UseLegacyInput ? LegacyPadLeftTrigger() : 0f;
+    static float PadRightTrigger() => UseNewInput ? NewPadRightTrigger() : UseLegacyInput ? LegacyPadRightTrigger() : 0f;
+    static Vector2 PadLeftStick() => UseNewInput ? NewPadLeftStick() : UseLegacyInput ? LegacyPadLeftStick() : Vector2.zero;
+    static Vector2 PadRightStick() => UseNewInput ? NewPadRightStick() : UseLegacyInput ? LegacyPadRightStick() : Vector2.zero;
+
+    static Vector3 MousePosition()
+    {
+        if (UseNewInput)
+            return NewMousePosition();
+        // No mouse at all: keep the aim in the middle of the screen rather than in a corner
+        return UseLegacyInput ? LegacyMousePosition() : new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f);
+    }
+
 #if ENABLE_INPUT_SYSTEM
     // Input System package: any supported gamepad
 
-    static bool KeyPressed(GameKey key)
+    static bool NewKeyPressed(GameKey key)
     {
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
@@ -328,12 +410,12 @@ public class GameInput : MonoBehaviour
         }
     }
 
-    static bool MouseLeftPressed() => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-    static bool MouseRightPressed() => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
-    static bool MouseRightHeld() => Mouse.current != null && Mouse.current.rightButton.isPressed;
-    static Vector3 MousePosition() => Mouse.current != null ? (Vector3)Mouse.current.position.ReadValue() : Vector3.zero;
+    static bool NewMouseLeftPressed() => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+    static bool NewMouseRightPressed() => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+    static bool NewMouseRightHeld() => Mouse.current != null && Mouse.current.rightButton.isPressed;
+    static Vector3 NewMousePosition() => Mouse.current != null ? (Vector3)Mouse.current.position.ReadValue() : new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f);
 
-    static bool PadPressed(PadButton button)
+    static bool NewPadPressed(PadButton button)
     {
         Gamepad pad = Gamepad.current;
         if (pad == null)
@@ -353,7 +435,7 @@ public class GameInput : MonoBehaviour
         }
     }
 
-    static bool AnyPadButtonPressed()
+    static bool NewAnyPadButtonPressed()
     {
         Gamepad pad = Gamepad.current;
         if (pad == null)
@@ -367,15 +449,29 @@ public class GameInput : MonoBehaviour
             || pad.dpad.left.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame;
     }
 
-    static Vector2 PadLeftStick() => Gamepad.current != null ? Gamepad.current.leftStick.ReadValue() : Vector2.zero;
-    static Vector2 PadRightStick() => Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
-    static float PadLeftTrigger() => Gamepad.current != null ? Gamepad.current.leftTrigger.ReadValue() : 0f;
-    static float PadRightTrigger() => Gamepad.current != null ? Gamepad.current.rightTrigger.ReadValue() : 0f;
+    static Vector2 NewPadLeftStick() => Gamepad.current != null ? Gamepad.current.leftStick.ReadValue() : Vector2.zero;
+    static Vector2 NewPadRightStick() => Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+    static float NewPadLeftTrigger() => Gamepad.current != null ? Gamepad.current.leftTrigger.ReadValue() : 0f;
+    static float NewPadRightTrigger() => Gamepad.current != null ? Gamepad.current.rightTrigger.ReadValue() : 0f;
 
 #else
-    // Legacy Input Manager: Xbox (XInput) layout on Windows
+    // Input System package not enabled: never selected (UseNewInput is false)
+    static bool NewKeyPressed(GameKey key) => false;
+    static bool NewMouseLeftPressed() => false;
+    static bool NewMouseRightPressed() => false;
+    static bool NewMouseRightHeld() => false;
+    static Vector3 NewMousePosition() => Vector3.zero;
+    static bool NewPadPressed(PadButton button) => false;
+    static bool NewAnyPadButtonPressed() => false;
+    static Vector2 NewPadLeftStick() => Vector2.zero;
+    static Vector2 NewPadRightStick() => Vector2.zero;
+    static float NewPadLeftTrigger() => 0f;
+    static float NewPadRightTrigger() => 0f;
+#endif
 
-    static bool KeyPressed(GameKey key)
+    // Legacy Input Manager (fallback): Xbox (XInput) layout on Windows
+
+    static bool LegacyKeyPressed(GameKey key)
     {
         switch (key)
         {
@@ -391,12 +487,12 @@ public class GameInput : MonoBehaviour
         }
     }
 
-    static bool MouseLeftPressed() => Input.GetMouseButtonDown(0);
-    static bool MouseRightPressed() => Input.GetMouseButtonDown(1);
-    static bool MouseRightHeld() => Input.GetMouseButton(1);
-    static Vector3 MousePosition() => Input.mousePosition;
+    static bool LegacyMouseLeftPressed() => Input.GetMouseButtonDown(0);
+    static bool LegacyMouseRightPressed() => Input.GetMouseButtonDown(1);
+    static bool LegacyMouseRightHeld() => Input.GetMouseButton(1);
+    static Vector3 LegacyMousePosition() => Input.mousePosition;
 
-    static bool PadPressed(PadButton button)
+    static bool LegacyPadPressed(PadButton button)
     {
         switch (button)
         {
@@ -412,7 +508,7 @@ public class GameInput : MonoBehaviour
         }
     }
 
-    static bool AnyPadButtonPressed()
+    static bool LegacyAnyPadButtonPressed()
     {
         for (int i = 0; i < 20; i++)
         {
@@ -422,10 +518,32 @@ public class GameInput : MonoBehaviour
         return false;
     }
 
-    static Vector2 PadLeftStick() => new Vector2(ReadAxis("GamepadMoveX"), ReadAxis("GamepadMoveY"));
-    static Vector2 PadRightStick() => new Vector2(ReadAxis("GamepadAimX"), ReadAxis("GamepadAimY"));
-    static float PadLeftTrigger() => ReadAxis("GamepadTriggerLeft");
-    static float PadRightTrigger() => ReadAxis("GamepadTriggerRight");
+    static Vector2 LegacyPadLeftStick() => LegacyPadConnected() ? new Vector2(ReadAxis("GamepadMoveX"), ReadAxis("GamepadMoveY")) : Vector2.zero;
+    static Vector2 LegacyPadRightStick() => LegacyPadConnected() ? new Vector2(ReadAxis("GamepadAimX"), ReadAxis("GamepadAimY")) : Vector2.zero;
+    static float LegacyPadLeftTrigger() => LegacyPadConnected() ? ReadAxis("GamepadTriggerLeft") : 0f;
+    static float LegacyPadRightTrigger() => LegacyPadConnected() ? ReadAxis("GamepadTriggerRight") : 0f;
+
+    private static float joystickCheckTime = -1f;
+    private static bool joystickConnected;
+
+    // Checked once per second: GetJoystickNames allocates
+    static bool LegacyPadConnected()
+    {
+        if (Time.unscaledTime - joystickCheckTime < 1f && joystickCheckTime >= 0f)
+            return joystickConnected;
+
+        joystickCheckTime = Time.unscaledTime;
+        joystickConnected = false;
+        foreach (string joystick in Input.GetJoystickNames())
+        {
+            if (!string.IsNullOrEmpty(joystick))
+            {
+                joystickConnected = true;
+                break;
+            }
+        }
+        return joystickConnected;
+    }
 
     // Reads an Input Manager axis; if the gamepad axes are missing from the
     // project settings, gamepad support is disabled instead of throwing every frame.
@@ -445,7 +563,6 @@ public class GameInput : MonoBehaviour
             return 0f;
         }
     }
-#endif
 
     // ---- Crosshair for gamepad mode ----
 
