@@ -44,6 +44,7 @@ public class GameInput : MonoBehaviour
     private static bool rightTriggerHeld;
     private static bool rightTriggerPressedThisFrame;
     private static bool leftTriggerHeld;
+    private static Vector2 lastRawStick;
 
     // Aim assist state
     private static Collider trackedCollider;
@@ -172,7 +173,15 @@ public class GameInput : MonoBehaviour
         bool rightHeldNow = rightTrigger > TriggerThreshold;
         rightTriggerPressedThisFrame = rightHeldNow && !rightTriggerHeld;
         rightTriggerHeld = rightHeldNow;
-        leftTriggerHeld = leftTrigger > TriggerThreshold;
+        bool leftHeldNow = leftTrigger > TriggerThreshold;
+        bool leftTriggerPressedThisFrame = leftHeldNow && !leftTriggerHeld;
+        leftTriggerHeld = leftHeldNow;
+
+        // Only a *change* in stick input counts as "the player picked up the gamepad".
+        // A stuck or mis-mapped axis (e.g. a trigger resting at -1 on a non-Xbox pad
+        // with the legacy Input Manager) must never steal control from the mouse.
+        bool stickMoved = stick != Vector2.zero && (stick - lastRawStick).magnitude > 0.15f;
+        lastRawStick = stick;
 
         // Decide which device is in use
         Vector3 mousePosition = MousePosition();
@@ -180,7 +189,7 @@ public class GameInput : MonoBehaviour
             || MouseLeftPressed() || MouseRightPressed();
         lastMousePosition = mousePosition;
 
-        bool gamepadUsed = stick != Vector2.zero || rightHeldNow || leftTriggerHeld || AnyPadButtonPressed();
+        bool gamepadUsed = stickMoved || rightTriggerPressedThisFrame || leftTriggerPressedThisFrame || AnyPadButtonPressed();
 
         if (mouseUsed)
             SetGamepadMode(false);
@@ -261,14 +270,12 @@ public class GameInput : MonoBehaviour
     {
         if (gamepad && !usingGamepad)
         {
-            // Start the virtual cursor where the mouse was, or at the screen center
-            if (!cursorInitialized)
-            {
-                Vector3 mouse = MousePosition();
-                bool mouseOnScreen = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= Screen.width && mouse.y <= Screen.height;
-                virtualCursor = mouseOnScreen ? (Vector2)mouse : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-                cursorInitialized = true;
-            }
+            // Start the virtual cursor where the mouse is, or at the screen center
+            Vector3 mouse = MousePosition();
+            bool mouseOnScreen = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= Screen.width && mouse.y <= Screen.height;
+            virtualCursor = mouseOnScreen ? (Vector2)mouse : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            cursorInitialized = true;
+            trackedCollider = null;
         }
 
         usingGamepad = gamepad;

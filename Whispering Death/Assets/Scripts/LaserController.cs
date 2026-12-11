@@ -44,11 +44,9 @@ public class LaserController : MonoBehaviour
         if (activeCamera == null)
             return;
 
-        if (activeCamera != playerCamera)
-        {
-            playerCamera = activeCamera;
-            UpdateLaserVisibility();
-        }
+        playerCamera = activeCamera;
+        // Cheap, and robust against anything else touching camera culling masks
+        UpdateLaserVisibility();
 
         bool hasHit = CastLaserRay(out RaycastHit hit);
 
