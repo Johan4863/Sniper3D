@@ -59,8 +59,9 @@ Goal: one complete mission from start to finish, with alarm, score and a results
 
 ## Phase 2 — Basic mode depth
 
-> 2.1–2.7 done in code (needs a playtest). 2.8 (polish) is next, together with a new level
-> and a reworked main menu.
+> 2.1–2.7 done in code (needs a playtest). Also done: the 3D main menu with camera shots,
+> Level 2 (The Desk) with a random layout on every run, the loading screen and best scores.
+> 2.8 (polish) is next.
 
 | # | Task | Size | Notes |
 |---|------|------|-------|
@@ -72,6 +73,10 @@ Goal: one complete mission from start to finish, with alarm, score and a results
 | 2.6 | ✅ **Basic side objectives:** no civilian kills; finish under X time; kill only the target; kill everyone except civilians undetected; kill the target after all guards; kill the spy without killing civilians | M | Each is small once 2.5 exists |
 | 2.7 | ✅ **AI states refactor:** Patrol, Investigate, Flee, Alarmed and Dead as a small state machine (replaces `SimpleAI`'s if-chains) | M | Do this before 2.4 if `SimpleAI` gets messy |
 | 2.8 | **Level 1 polish:** layout, audio, hit feedback, death animations | M | |
+| 2.9 | ✅ **Main menu rework:** 3D hideout, Cinemachine shot per page, level select with dioramas and best scores, settings | M | |
+| 2.10 | ✅ **Level 2 - The Desk:** big desk, runtime random layout (props, routes, NPCs, devices, viewpoints) | L | `LevelGenerator` |
+| 2.11 | ✅ **Loading screen:** turning toy model, funny tips, progress | S | |
+| 2.12 | **More generated levels:** other themes (kitchen table, workshop bench) using `LevelGenerator` | M | |
 
 ---
 

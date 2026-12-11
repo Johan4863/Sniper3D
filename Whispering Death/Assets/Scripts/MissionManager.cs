@@ -382,6 +382,10 @@ public class MissionManager : MonoBehaviour
 
         lines.Add($"Time  {FormatTime(endTime - startTime)}");
         lines.Add($"Shots  {shotsFired}   Hits  {shotsHit}");
+        if (LevelGenerator.Active != null)
+            lines.Add($"Layout  #{LevelGenerator.Active.Seed}");
+        if (success && GameSettings.SubmitScore(SceneManager.GetActiveScene().name, score))
+            lines.Add("<color=#ffd21a>New best score</color>");
 
         result = new MissionResult
         {
@@ -398,12 +402,22 @@ public class MissionManager : MonoBehaviour
 
     public void Retry()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        // Same layout again; a run started from the menu rolls a new one
+        LevelGenerator.RepeatLastSeed = true;
+        LoadingScreen.Load(SceneManager.GetActiveScene().name);
     }
 
     public void GoToMenu()
     {
-        SceneManager.LoadScene(MenuSceneName);
+        LoadingScreen.Load(MenuSceneName);
+    }
+
+    static int GuardCount()
+    {
+        int n = 0;
+        foreach (EnemyController npc in EnemyController.All)
+            if (npc.Role == NpcRole.Guard && !npc.IsAdditionalTarget) n++;
+        return n;
     }
 
     // ---- HUD ----
@@ -507,6 +521,8 @@ public class MissionManager : MonoBehaviour
     public List<string> BriefLines(bool live)
     {
         var lines = new List<string>();
+        if (LevelGenerator.Active != null)
+            lines.Add($"<color=#9aa4b0>LAYOUT  #{LevelGenerator.Active.Seed}  -  {GuardCount()} guards on patrol</color>");
         foreach (EnemyController npc in EnemyController.All)
             if (npc.Role == NpcRole.Target)
                 lines.Add($"<color=#ffd21a>TARGET</color>  {npc.DisplayName}{(npc.IsAlive ? "" : "  (dead)")}");

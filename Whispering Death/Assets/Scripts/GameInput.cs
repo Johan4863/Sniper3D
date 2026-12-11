@@ -47,6 +47,9 @@ public class GameInput : MonoBehaviour
     private static bool leftTriggerHeld;
     private static Vector2 lastRawStick;
     private static Vector2 stickRest;
+    private static int stickNavX, stickNavY;
+    private static Vector2Int stickNavHeld;
+    private static float stickNavRepeatAt;
     private static bool stickRestKnown;
     private static bool rightTriggerArmed;
     private static bool leftTriggerArmed;
@@ -58,6 +61,12 @@ public class GameInput : MonoBehaviour
     private static bool axesAvailable = true;
 
     // ---- Public API ----
+
+    /// Draw the gamepad crosshair (menus turn it off).
+    public static bool ShowCrosshair = true;
+
+    /// Raw right stick (or nothing without a pad), for menus and viewers.
+    public static Vector2 LookStick => PadRightStick();
 
     public static bool UsingGamepad { get { Refresh(); return usingGamepad; } }
 
@@ -120,6 +129,30 @@ public class GameInput : MonoBehaviour
         KeyPressed(GameKey.Space)
         || PadPressed(PadButton.South)
         || PadPressed(PadButton.Start);
+
+    /// Menu navigation: -1 (up), +1 (down) or 0. Arrows / W S, d-pad, left stick (with repeat).
+    public static int NavigateVertical
+    {
+        get
+        {
+            Refresh();
+            if (KeyPressed(GameKey.Up) || KeyPressed(GameKey.W) || PadPressed(PadButton.DpadUp)) return -1;
+            if (KeyPressed(GameKey.Down) || KeyPressed(GameKey.S) || PadPressed(PadButton.DpadDown)) return 1;
+            return stickNavY;
+        }
+    }
+
+    /// Menu value change: -1 (left), +1 (right) or 0. Arrows / A D, d-pad, left stick (with repeat).
+    public static int NavigateHorizontal
+    {
+        get
+        {
+            Refresh();
+            if (KeyPressed(GameKey.Left) || KeyPressed(GameKey.A) || PadPressed(PadButton.DpadLeft)) return -1;
+            if (KeyPressed(GameKey.Right) || KeyPressed(GameKey.D) || PadPressed(PadButton.DpadRight)) return 1;
+            return stickNavX;
+        }
+    }
 
     // ---- Setup ----
 
@@ -215,6 +248,7 @@ public class GameInput : MonoBehaviour
             && (stick - lastRawStick).magnitude > 0.15f
             && (stick - stickRest).magnitude > 0.3f;
         lastRawStick = stick;
+        UpdateStickNavigation(stick - stickRest);
 
         // Decide which device is in use
         Vector3 mousePosition = MousePosition();
@@ -315,6 +349,38 @@ public class GameInput : MonoBehaviour
         Cursor.visible = !gamepad;
     }
 
+    // Turns the stick into menu steps: one step on push, then repeats while held
+    static void UpdateStickNavigation(Vector2 value)
+    {
+        Vector2Int dir = Vector2Int.zero;
+        if (Mathf.Abs(value.y) > 0.6f && Mathf.Abs(value.y) > Mathf.Abs(value.x)) dir.y = value.y > 0f ? -1 : 1;
+        else if (Mathf.Abs(value.x) > 0.6f) dir.x = value.x > 0f ? 1 : -1;
+
+        stickNavX = stickNavY = 0;
+        if (dir == Vector2Int.zero)
+        {
+            stickNavHeld = Vector2Int.zero;
+            return;
+        }
+
+        float now = Time.unscaledTime;
+        if (dir != stickNavHeld)
+        {
+            stickNavHeld = dir;
+            stickNavRepeatAt = now + 0.4f;
+        }
+        else if (now >= stickNavRepeatAt)
+        {
+            stickNavRepeatAt = now + 0.15f;
+        }
+        else
+        {
+            return;
+        }
+        stickNavX = dir.x;
+        stickNavY = dir.y;
+    }
+
     static Vector2 ApplyDeadZone(Vector2 value)
     {
         return value.magnitude < StickDeadZone ? Vector2.zero : value;
@@ -322,8 +388,8 @@ public class GameInput : MonoBehaviour
 
     // ---- Device backends ----
 
-    enum GameKey { A, D, V, R, Space, Enter, Escape, F5 }
-    enum PadButton { South, North, West, East, LeftShoulder, RightShoulder, Select, Start }
+    enum GameKey { A, D, V, R, Space, Enter, Escape, F5, W, S, Up, Down, Left, Right }
+    enum PadButton { South, North, West, East, LeftShoulder, RightShoulder, Select, Start, DpadUp, DpadDown, DpadLeft, DpadRight }
 
     // Picks the backend at runtime. The Input System package is used when its devices
     // exist. If the project setting was changed but the editor not restarted, the
@@ -406,6 +472,12 @@ public class GameInput : MonoBehaviour
             case GameKey.Enter: return keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
             case GameKey.Escape: return keyboard.escapeKey.wasPressedThisFrame;
             case GameKey.F5: return keyboard.f5Key.wasPressedThisFrame;
+            case GameKey.W: return keyboard.wKey.wasPressedThisFrame;
+            case GameKey.S: return keyboard.sKey.wasPressedThisFrame;
+            case GameKey.Up: return keyboard.upArrowKey.wasPressedThisFrame;
+            case GameKey.Down: return keyboard.downArrowKey.wasPressedThisFrame;
+            case GameKey.Left: return keyboard.leftArrowKey.wasPressedThisFrame;
+            case GameKey.Right: return keyboard.rightArrowKey.wasPressedThisFrame;
             default: return false;
         }
     }
@@ -431,6 +503,10 @@ public class GameInput : MonoBehaviour
             case PadButton.RightShoulder: return pad.rightShoulder.wasPressedThisFrame;
             case PadButton.Select: return pad.selectButton.wasPressedThisFrame;
             case PadButton.Start: return pad.startButton.wasPressedThisFrame;
+            case PadButton.DpadUp: return pad.dpad.up.wasPressedThisFrame;
+            case PadButton.DpadDown: return pad.dpad.down.wasPressedThisFrame;
+            case PadButton.DpadLeft: return pad.dpad.left.wasPressedThisFrame;
+            case PadButton.DpadRight: return pad.dpad.right.wasPressedThisFrame;
             default: return false;
         }
     }
@@ -483,6 +559,12 @@ public class GameInput : MonoBehaviour
             case GameKey.Enter: return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
             case GameKey.Escape: return Input.GetKeyDown(KeyCode.Escape);
             case GameKey.F5: return Input.GetKeyDown(KeyCode.F5);
+            case GameKey.W: return Input.GetKeyDown(KeyCode.W);
+            case GameKey.S: return Input.GetKeyDown(KeyCode.S);
+            case GameKey.Up: return Input.GetKeyDown(KeyCode.UpArrow);
+            case GameKey.Down: return Input.GetKeyDown(KeyCode.DownArrow);
+            case GameKey.Left: return Input.GetKeyDown(KeyCode.LeftArrow);
+            case GameKey.Right: return Input.GetKeyDown(KeyCode.RightArrow);
             default: return false;
         }
     }
@@ -504,6 +586,7 @@ public class GameInput : MonoBehaviour
             case PadButton.RightShoulder: return Input.GetKeyDown(KeyCode.JoystickButton5);
             case PadButton.Select: return Input.GetKeyDown(KeyCode.JoystickButton6);
             case PadButton.Start: return Input.GetKeyDown(KeyCode.JoystickButton7);
+            // The legacy Input Manager has no portable d-pad buttons; the left stick covers menus
             default: return false;
         }
     }
@@ -568,7 +651,7 @@ public class GameInput : MonoBehaviour
 
     void OnGUI()
     {
-        if (!usingGamepad || Event.current.type != EventType.Repaint)
+        if (!ShowCrosshair || !usingGamepad || Event.current.type != EventType.Repaint)
             return;
 
         float x = virtualCursor.x;
