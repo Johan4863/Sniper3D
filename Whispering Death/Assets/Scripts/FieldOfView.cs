@@ -80,7 +80,8 @@ public class FieldOfView : MonoBehaviour
             if (CanSee(transform, radius, angle, body))
             {
                 reportedBodies.Add(body);
-                GameEvents.RaiseBodyFound(owner, body);
+                if (!body.KilledByAccident)
+                    GameEvents.RaiseBodyFound(owner, body);
                 owner.OnBodySpotted(body);
             }
         }
@@ -89,6 +90,8 @@ public class FieldOfView : MonoBehaviour
     /// True if the body is inside the cone (horizontal angle) and not hidden behind anything.
     public static bool CanSee(Transform eye, float viewRadius, float viewAngle, EnemyController body)
     {
+        if (body.IsHidden)
+            return false;
         Vector3 point = BodyPoint(body);
         Vector3 toBody = point - eye.position;
         float distance = toBody.magnitude;

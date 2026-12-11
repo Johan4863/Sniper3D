@@ -91,6 +91,16 @@ public class ModeRules : ScriptableObject
     [Tooltip("Points for each completed side objective.")]
     public int objectivePoints = 250;
 
+    [Header("Style")]
+    [Tooltip("Points for each kill made to look like an accident (shot hazard).")]
+    public int accidentPoints = 300;
+    [Tooltip("Points for each body that fell off the table, where nobody finds it.")]
+    public int hiddenBodyPoints = 100;
+    [Tooltip("Kills closer together than this (seconds) chain into a combo.")]
+    public float comboWindow = 4f;
+    [Tooltip("Bonus for each extra kill in a combo (x2 earns this once, x3 twice...).")]
+    public int comboPoints = 150;
+
     public float HealthFor(NpcRole role)
     {
         switch (role)

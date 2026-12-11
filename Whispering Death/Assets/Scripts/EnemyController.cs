@@ -25,6 +25,14 @@ public class EnemyController : MonoBehaviour
     public bool IsAlive => isAlive;
     public NpcRole Role { get; private set; }
     public bool KilledByHeadshot { get; private set; }
+    /// Died in an "accident" (a hazard): finding the body raises no alarm.
+    public bool KilledByAccident { get; private set; }
+    public string AccidentCause { get; private set; } = "";
+    /// The body fell off the play area: nobody can find it.
+    public bool IsHidden { get; private set; }
+
+    private Rigidbody bodyRigidbody;
+    private float deathHeight;
 
     // All active NPCs (used by aim assist, detection and the mission)
     private static readonly List<EnemyController> all = new List<EnemyController>();
@@ -159,11 +167,46 @@ public class EnemyController : MonoBehaviour
         }
     }
 
+    /// Kills this NPC with a hazard (falling object, electric shock...).
+    public void KillByAccident(string cause)
+    {
+        if (!isAlive)
+            return;
+        health = 0f;
+        recordedHP = 0f;
+        KilledByAccident = true;
+        AccidentCause = cause;
+        Die(false);
+    }
+
+    void Update()
+    {
+        if (isAlive || bodyRigidbody == null)
+            return;
+
+        // A body that drops well below where it died has fallen off the table
+        if (!IsHidden && transform.position.y < deathHeight - 0.25f)
+        {
+            IsHidden = true;
+            GameEvents.RaiseBodyHidden(this);
+        }
+        if (IsHidden && transform.position.y < -30f && !bodyRigidbody.isKinematic)
+            bodyRigidbody.isKinematic = true;
+    }
+
     /// Called by FieldOfView when this NPC sees a dead body.
     public void OnBodySpotted(EnemyController body)
     {
         if (!isAlive)
             return;
+
+        // An accident is no reason for an alarm: guards just go and have a look
+        if (body.KilledByAccident)
+        {
+            if (Role == NpcRole.Guard && ai != null && ai.CanBeDistracted)
+                ai.Investigate(body.transform.position, 6f);
+            return;
+        }
 
         ModeRules rules = ModeRules.Active;
         switch (Role)
@@ -203,9 +246,14 @@ public class EnemyController : MonoBehaviour
         if (rb == null)
             rb = gameObject.AddComponent<Rigidbody>();
 
-        // Make the enemy fall backward when shot
+        // Fall backward; near the edge of the table the body tumbles off it
         const float fallForce = 0.3f;
-        rb.AddForce(-transform.forward * fallForce, ForceMode.Impulse);
+        Vector3 push = -transform.forward * fallForce;
+        if (PlayArea.TryEdgeDirection(transform.position, 0.3f, out Vector3 outward))
+            push = outward * 0.9f + Vector3.up * 0.25f;
+        rb.AddForce(push, ForceMode.Impulse);
+        bodyRigidbody = rb;
+        deathHeight = transform.position.y;
 
         // Mark as dead (used by AI and detection)
         gameObject.tag = "DeadEnemy";

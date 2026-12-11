@@ -58,6 +58,8 @@ public class SecurityCamera : MonoBehaviour
             if (FieldOfView.CanSee(head, viewDistance, viewAngle, body) && WithinVerticalCone(body))
             {
                 reported.Add(body);
+                if (body.KilledByAccident)
+                    continue;
                 GameEvents.RaiseBodyFound(this, body);
                 AlarmManager.RequestAlarm(this, ModeRules.Active.cameraAlarmDelay, "A security camera spotted a body");
             }

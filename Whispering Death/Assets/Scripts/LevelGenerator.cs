@@ -59,6 +59,8 @@ public class LevelGenerator : MonoBehaviour
     private bool[,] blocked;
     private bool[,] reserved;
     private Transform root;
+    private int hazards;
+    public int HazardCount => hazards;
     private readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
 
     private static readonly string[] GuardNames =
@@ -378,6 +380,21 @@ public class LevelGenerator : MonoBehaviour
                 new Vector3(w * RangeF(0.75f, 0.95f), h, d * RangeF(0.7f, 0.9f)), Pick(BookColors), true, RangeF(-8f, 8f));
             y += h;
         }
+
+        // Tall towers can be shot over onto whoever walks past
+        float height = y - c.y;
+        if (height > 0.3f && random.NextDouble() < 0.75)
+            AddHazard(g, Hazard.Kind.Topple, height, Mathf.Min(w, d), "Book tower");
+    }
+
+    void AddHazard(Transform group, Hazard.Kind kind, float reach, float width, string label)
+    {
+        Hazard hazard = group.gameObject.AddComponent<Hazard>();
+        hazard.kind = kind;
+        hazard.reach = reach;
+        hazard.width = width;
+        hazard.label = label;
+        hazards++;
     }
 
     void Mug(Vector3 c)
@@ -423,6 +440,8 @@ public class LevelGenerator : MonoBehaviour
         GameObject screen = Part(g, PrimitiveType.Cube, Vector3.zero, new Vector3(lw * 0.9f, ld * 0.75f, 0.004f), new Color(0.05f, 0.1f, 0.2f), false);
         screen.transform.SetParent(lid.transform, true);
         screen.transform.localPosition = new Vector3(0f, 0f, -0.6f);
+        if (random.NextDouble() < 0.6)
+            AddHazard(g, Hazard.Kind.Electric, 0.5f, 0f, "Frayed laptop cable");
     }
 
     void Box(Vector3 c, float w, float d)
@@ -449,6 +468,8 @@ public class LevelGenerator : MonoBehaviour
         GameObject panel = Part(g, PrimitiveType.Cube, Vector3.zero, new Vector3(mw, mw * 0.58f, 0.04f), black, true);
         panel.transform.localPosition = new Vector3(0f, 0.2f + mw * 0.29f, 0f);
         panel.transform.localRotation = Quaternion.identity;
+        if (random.NextDouble() < 0.6)
+            AddHazard(g, Hazard.Kind.Electric, 0.5f, 0f, "Faulty monitor");
     }
 
     void Binders(Vector3 c, float w, float d, bool alongZ)

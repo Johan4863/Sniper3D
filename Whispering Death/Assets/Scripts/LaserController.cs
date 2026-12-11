@@ -121,6 +121,10 @@ public class LaserController : MonoBehaviour
 
         flash = Mathf.MoveTowards(flash, 0f, Time.deltaTime * 4f);
         bool onNpc = hasHit && (IsBody(hit.collider) || IsHead(hit.collider));
+        Hazard hazard = hasHit ? hit.collider.GetComponentInParent<Hazard>() : null;
+        bool onHazard = hazard != null && !hazard.Used;
+        if (onHazard)
+            hazard.Hover();
 
         Vector3 camPos = playerCamera.transform.position;
         float startWidth = beamWidth * Vector3.Distance(camPos, start) * (1f + flash * 2f);
@@ -130,14 +134,14 @@ public class LaserController : MonoBehaviour
         lineRenderer.startWidth = startWidth;
         lineRenderer.endWidth = hasHit ? endWidth : startWidth;
 
-        Color bright = Color.Lerp(laserColor, Color.white, flash * 0.6f);
+        Color bright = Color.Lerp(onHazard ? HazardColor : laserColor, Color.white, flash * 0.6f);
         Color faint = bright; faint.a = 0.08f;
         Color tip = bright; tip.a = hasHit ? (onNpc ? 1f : 0.75f) : 0f;
         lineRenderer.startColor = faint;
         lineRenderer.endColor = tip;
 
         if (hasHit)
-            ShowDot(hit.point, hit.normal, onNpc);
+            ShowDot(hit.point, hit.normal, onNpc, onHazard);
         else
             HideDot();
 
@@ -162,6 +166,14 @@ public class LaserController : MonoBehaviour
         if (decoy != null)
         {
             decoy.OnShot();
+            GameEvents.RaiseShotFired(false);
+            return;
+        }
+
+        // Hazards cause an "accident" (falling stack, electric shock)
+        Hazard hazard = hitCollider != null ? hitCollider.GetComponentInParent<Hazard>() : null;
+        if (hazard != null && hazard.Trigger())
+        {
             GameEvents.RaiseShotFired(false);
             return;
         }
@@ -200,7 +212,9 @@ public class LaserController : MonoBehaviour
         return collider.CompareTag("SoldierHead") || collider.CompareTag("CivilianHead") || collider.CompareTag("TargetHead");
     }
 
-    void ShowDot(Vector3 point, Vector3 normal, bool onNpc)
+    static readonly Color HazardColor = new Color(1f, 0.8f, 0.1f);
+
+    void ShowDot(Vector3 point, Vector3 normal, bool onNpc, bool onHazard)
     {
         if (dotObject == null)
         {
@@ -218,13 +232,13 @@ public class LaserController : MonoBehaviour
         }
 
         float distance = Vector3.Distance(playerCamera.transform.position, point);
-        float size = dotSize * distance * (onNpc ? dotOnTargetScale : 1f) * (1f + flash);
+        float size = dotSize * distance * (onNpc || onHazard ? dotOnTargetScale : 1f) * (1f + flash);
 
         dotObject.SetActive(true);
         // Lift the dot off the surface a little so it does not sink into it
         dotObject.transform.position = point + normal * size * 0.25f;
         dotObject.transform.localScale = Vector3.one * size;
-        dotMaterial.color = Color.Lerp(laserColor, Color.white, onNpc ? 0.35f : flash * 0.6f);
+        dotMaterial.color = onHazard ? HazardColor : Color.Lerp(laserColor, Color.white, onNpc ? 0.35f : flash * 0.6f);
     }
 
     void HideDot()

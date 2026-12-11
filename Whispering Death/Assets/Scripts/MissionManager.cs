@@ -50,7 +50,10 @@ public class MissionManager : MonoBehaviour
 
     // Stats
     private int guardsKilled, civiliansKilled, spiesKilled, additionalKilled, headshots, shotsFired, shotsHit;
+    private int accidentKills, hiddenBodies, bodiesFound, comboBonus, bestCombo, combo;
+    private float lastKillTime = -100f;
     private bool alarmEverRaised;
+    private KillCam killCam;
 
     // Messages shown briefly in the HUD
     private string flashMessage;
@@ -91,6 +94,8 @@ public class MissionManager : MonoBehaviour
         startTime = Time.time;
         Time.timeScale = 1f;
         intel = gameObject.AddComponent<IntelView>();
+        gameObject.AddComponent<ScorePopups>();
+        killCam = gameObject.AddComponent<KillCam>();
     }
 
     void Start()
@@ -129,6 +134,8 @@ public class MissionManager : MonoBehaviour
         GameEvents.NpcKilled += OnNpcKilled;
         GameEvents.AlarmPending += OnAlarmPending;
         GameEvents.AlarmRaised += OnAlarmRaised;
+        GameEvents.BodyHidden += OnBodyHidden;
+        GameEvents.BodyFound += OnBodyFound;
     }
 
     void OnDisable()
@@ -138,6 +145,8 @@ public class MissionManager : MonoBehaviour
         GameEvents.NpcKilled -= OnNpcKilled;
         GameEvents.AlarmPending -= OnAlarmPending;
         GameEvents.AlarmRaised -= OnAlarmRaised;
+        GameEvents.BodyHidden -= OnBodyHidden;
+        GameEvents.BodyFound -= OnBodyFound;
 
         if (Instance == this)
             Instance = null;
@@ -227,10 +236,63 @@ public class MissionManager : MonoBehaviour
         PanicNearbyCivilians(npc.transform.position);
     }
 
+    void OnBodyHidden(EnemyController npc)
+    {
+        if (state != State.Playing)
+            return;
+        hiddenBodies++;
+        ScorePopups.Show(npc.transform.position, $"BODY HIDDEN  +{rules.hiddenBodyPoints}", ScorePopups.Blue);
+    }
+
+    void OnBodyFound(Component finder, EnemyController body)
+    {
+        bodiesFound++;
+    }
+
+    /// Floating score text and combos for a kill.
+    void ShowKillPopups(EnemyController npc, bool headshot)
+    {
+        Vector3 at = npc.transform.position + Vector3.up * 0.12f;
+        bool isCivilian = npc.Role == NpcRole.Civilian && !npc.IsAdditionalTarget;
+
+        if (isCivilian)
+        {
+            ScorePopups.Show(at, $"CIVILIAN  -{Mathf.RoundToInt(rules.civilianPenalty * 100f)}%", ScorePopups.Red);
+            combo = 0;
+            return;
+        }
+
+        string what = npc.Role == NpcRole.Target ? $"TARGET  +{rules.targetPoints}"
+            : npc.IsAdditionalTarget ? $"ADDITIONAL TARGET  +{rules.additionalTargetPoints}"
+            : npc.Role == NpcRole.Spy ? $"SPY  +{rules.spyPoints}"
+            : $"GUARD  +{rules.guardPoints}";
+        ScorePopups.Show(at, what, npc.IsTargetRole ? ScorePopups.Gold : ScorePopups.White);
+
+        if (npc.KilledByAccident)
+            ScorePopups.Show(at, $"ACCIDENT  +{rules.accidentPoints}", ScorePopups.Gold);
+        else if (headshot)
+            ScorePopups.Show(at, $"HEADSHOT  +{rules.headshotBonus}", ScorePopups.Gold);
+
+        // Kills close together chain into a combo
+        float now = Time.time;
+        combo = now - lastKillTime <= rules.comboWindow ? combo + 1 : 1;
+        lastKillTime = now;
+        if (combo > 1)
+        {
+            comboBonus += rules.comboPoints * (combo - 1);
+            bestCombo = Mathf.Max(bestCombo, combo);
+            ScorePopups.Show(at, $"COMBO x{combo}  +{rules.comboPoints * (combo - 1)}", ScorePopups.Green);
+        }
+    }
+
     void OnNpcKilled(EnemyController npc, bool headshot)
     {
         if (headshot)
             headshots++;
+        if (npc.KilledByAccident)
+            accidentKills++;
+        if (state == State.Playing)
+            ShowKillPopups(npc, headshot);
 
         if (npc.IsAdditionalTarget)
         {
@@ -250,10 +312,16 @@ public class MissionManager : MonoBehaviour
             }
         }
 
-        PanicNearbyCivilians(npc.transform.position);
+        // A shooting scares people nearby; an "accident" does not
+        if (!npc.KilledByAccident)
+            PanicNearbyCivilians(npc.transform.position);
 
         if (state == State.Playing && npc.Role == NpcRole.Target && !AnyTargetAlive())
+        {
+            if (killCam != null)
+                killCam.Play(npc.transform);
             Win();
+        }
     }
 
     void PanicNearbyCivilians(Vector3 position)
@@ -329,6 +397,21 @@ public class MissionManager : MonoBehaviour
             score += headshots * rules.headshotBonus;
             lines.Add($"Headshots x{headshots}  +{headshots * rules.headshotBonus}");
         }
+        if (accidentKills > 0)
+        {
+            score += accidentKills * rules.accidentPoints;
+            lines.Add($"Accidents x{accidentKills}  +{accidentKills * rules.accidentPoints}");
+        }
+        if (hiddenBodies > 0)
+        {
+            score += hiddenBodies * rules.hiddenBodyPoints;
+            lines.Add($"Bodies hidden x{hiddenBodies}  +{hiddenBodies * rules.hiddenBodyPoints}");
+        }
+        if (comboBonus > 0)
+        {
+            score += comboBonus;
+            lines.Add($"Combos (best x{bestCombo})  +{comboBonus}");
+        }
         if (!alarmEverRaised)
         {
             score += rules.silentBonus;
@@ -382,6 +465,8 @@ public class MissionManager : MonoBehaviour
 
         lines.Add($"Time  {FormatTime(endTime - startTime)}");
         lines.Add($"Shots  {shotsFired}   Hits  {shotsHit}");
+        if (success)
+            lines.Insert(0, Rating(endTime - startTime));
         if (LevelGenerator.Active != null)
             lines.Add($"Layout  #{LevelGenerator.Active.Seed}");
         if (success && GameSettings.SubmitScore(SceneManager.GetActiveScene().name, score))
@@ -418,6 +503,23 @@ public class MissionManager : MonoBehaviour
         foreach (EnemyController npc in EnemyController.All)
             if (npc.Role == NpcRole.Guard && !npc.IsAdditionalTarget) n++;
         return n;
+    }
+
+    /// Professional rating from how clean the job was.
+    string Rating(float elapsed)
+    {
+        int stars = 5;
+        if (alarmEverRaised) stars -= 2;
+        if (bodiesFound > 0) stars -= 1;
+        stars -= Mathf.Min(2, civiliansKilled);
+        if (shotsFired > 0 && shotsHit * 2 < shotsFired) stars -= 1;   // more misses than hits
+        if (accidentKills > 0 || hiddenBodies > 0) stars += 1;
+        if (elapsed <= rules.objectiveTime && !alarmEverRaised) stars += 1;
+        stars = Mathf.Clamp(stars, 1, 5);
+
+        string[] titles = { "", "Butcher", "Loud Amateur", "Contractor", "Professional", "Ghost" };
+        string filled = new string('#', stars), empty = new string('-', 5 - stars);
+        return $"<color=#ffd21a><b>RATING  {titles[stars].ToUpperInvariant()}</b>   [{filled}<color=#666666>{empty}</color>]</color>";
     }
 
     // ---- HUD ----
@@ -606,7 +708,9 @@ public class MissionManager : MonoBehaviour
     void DrawResults(float scale)
     {
         float width = 700 * scale;
-        float height = (300 + 34 * result.breakdown.Count) * scale;
+        // Shrink the lines when there are many, so the panel fits on screen
+        float lineHeight = Mathf.Min(34f, (Screen.height / scale * 0.92f - 300f) / Mathf.Max(1, result.breakdown.Count)) * scale;
+        float height = 300 * scale + lineHeight * result.breakdown.Count;
         Rect panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
         GUI.DrawTexture(panel, panelTexture);
 
@@ -622,8 +726,8 @@ public class MissionManager : MonoBehaviour
 
         foreach (string line in result.breakdown)
         {
-            GUI.Label(new Rect(panel.x, y, width, 34 * scale), line, centerStyle);
-            y += 34 * scale;
+            GUI.Label(new Rect(panel.x, y, width, lineHeight), line, centerStyle);
+            y += lineHeight;
         }
 
         if (result.success)
