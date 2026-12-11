@@ -1,9 +1,17 @@
 using System;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 /// <summary>
-/// Central input layer: keyboard + mouse and gamepad (Xbox-style layout, legacy Input Manager).
+/// Central input layer: keyboard + mouse and gamepad.
 /// Gameplay scripts ask this class instead of reading keys directly.
+///
+/// Uses the Input System package when it is enabled (works with Xbox, PlayStation,
+/// Switch Pro and most other gamepads). Falls back to the legacy Input Manager,
+/// where only XInput (Xbox) gamepads are mapped correctly.
+/// Button names below use the Xbox layout (A = bottom face button, Y = top).
 ///
 /// Gamepad layout:
 ///   Right stick / left stick  move the aim cursor (hold LT for precise aim and a steadier camera)
@@ -36,7 +44,9 @@ public class GameInput : MonoBehaviour
     private static bool rightTriggerHeld;
     private static bool rightTriggerPressedThisFrame;
     private static bool leftTriggerHeld;
+#pragma warning disable 0414 // only used by the legacy backend
     private static bool axesAvailable = true;
+#pragma warning restore 0414
 
     // ---- Public API ----
 
@@ -48,7 +58,7 @@ public class GameInput : MonoBehaviour
         get
         {
             Refresh();
-            return usingGamepad ? (Vector3)virtualCursor : Input.mousePosition;
+            return usingGamepad ? (Vector3)virtualCursor : MousePosition();
         }
     }
 
@@ -57,8 +67,8 @@ public class GameInput : MonoBehaviour
         get
         {
             Refresh();
-            return Input.GetMouseButtonDown(0)
-                || Input.GetKeyDown(KeyCode.JoystickButton0)
+            return MouseLeftPressed()
+                || PadPressed(PadButton.South)
                 || rightTriggerPressedThisFrame;
         }
     }
@@ -69,26 +79,26 @@ public class GameInput : MonoBehaviour
         get
         {
             Refresh();
-            return Input.GetMouseButton(1) || leftTriggerHeld;
+            return MouseRightHeld() || leftTriggerHeld;
         }
     }
 
     public static bool PreviousCameraPressed =>
-        Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.JoystickButton4);
+        KeyPressed(GameKey.A) || PadPressed(PadButton.LeftShoulder);
 
     public static bool NextCameraPressed =>
-        Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.JoystickButton5);
+        KeyPressed(GameKey.D) || PadPressed(PadButton.RightShoulder);
 
     public static bool IntelViewPressed =>
-        Input.GetKeyDown(KeyCode.V) || Input.GetKeyDown(KeyCode.JoystickButton3);
+        KeyPressed(GameKey.V) || PadPressed(PadButton.North);
 
     public static bool RestartPressed =>
-        Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.JoystickButton6);
+        KeyPressed(GameKey.R) || PadPressed(PadButton.Select);
 
     public static bool StartPressed =>
-        Input.GetKeyDown(KeyCode.Space)
-        || Input.GetKeyDown(KeyCode.JoystickButton0)
-        || Input.GetKeyDown(KeyCode.JoystickButton7);
+        KeyPressed(GameKey.Space)
+        || PadPressed(PadButton.South)
+        || PadPressed(PadButton.Start);
 
     // ---- Setup ----
 
@@ -124,7 +134,7 @@ public class GameInput : MonoBehaviour
             return;
         }
         instance = this;
-        lastMousePosition = Input.mousePosition;
+        lastMousePosition = MousePosition();
     }
 
     void Update()
@@ -147,11 +157,10 @@ public class GameInput : MonoBehaviour
             return;
         updatedFrame = Time.frameCount;
 
-        Vector2 stick = ReadStick("GamepadAimX", "GamepadAimY") + ReadStick("GamepadMoveX", "GamepadMoveY");
-        stick = Vector2.ClampMagnitude(stick, 1f);
+        Vector2 stick = Vector2.ClampMagnitude(ApplyDeadZone(PadRightStick()) + ApplyDeadZone(PadLeftStick()), 1f);
 
-        float rightTrigger = ReadAxis("GamepadTriggerRight");
-        float leftTrigger = ReadAxis("GamepadTriggerLeft");
+        float rightTrigger = PadRightTrigger();
+        float leftTrigger = PadLeftTrigger();
 
         bool rightHeldNow = rightTrigger > TriggerThreshold;
         rightTriggerPressedThisFrame = rightHeldNow && !rightTriggerHeld;
@@ -159,12 +168,12 @@ public class GameInput : MonoBehaviour
         leftTriggerHeld = leftTrigger > TriggerThreshold;
 
         // Decide which device is in use
-        Vector3 mousePosition = Input.mousePosition;
+        Vector3 mousePosition = MousePosition();
         bool mouseUsed = (mousePosition - lastMousePosition).sqrMagnitude > 4f
-            || Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1);
+            || MouseLeftPressed() || MouseRightPressed();
         lastMousePosition = mousePosition;
 
-        bool gamepadUsed = stick != Vector2.zero || rightHeldNow || leftTriggerHeld || AnyJoystickButtonDown();
+        bool gamepadUsed = stick != Vector2.zero || rightHeldNow || leftTriggerHeld || AnyPadButtonPressed();
 
         if (mouseUsed)
             SetGamepadMode(false);
@@ -189,7 +198,7 @@ public class GameInput : MonoBehaviour
             // Start the virtual cursor where the mouse was, or at the screen center
             if (!cursorInitialized)
             {
-                Vector3 mouse = Input.mousePosition;
+                Vector3 mouse = MousePosition();
                 bool mouseOnScreen = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= Screen.width && mouse.y <= Screen.height;
                 virtualCursor = mouseOnScreen ? (Vector2)mouse : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
                 cursorInitialized = true;
@@ -200,7 +209,114 @@ public class GameInput : MonoBehaviour
         Cursor.visible = !gamepad;
     }
 
-    static bool AnyJoystickButtonDown()
+    static Vector2 ApplyDeadZone(Vector2 value)
+    {
+        return value.magnitude < StickDeadZone ? Vector2.zero : value;
+    }
+
+    // ---- Device backends ----
+
+    enum GameKey { A, D, V, R, Space }
+    enum PadButton { South, North, LeftShoulder, RightShoulder, Select, Start }
+
+#if ENABLE_INPUT_SYSTEM
+    // Input System package: any supported gamepad
+
+    static bool KeyPressed(GameKey key)
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+            return false;
+
+        switch (key)
+        {
+            case GameKey.A: return keyboard.aKey.wasPressedThisFrame;
+            case GameKey.D: return keyboard.dKey.wasPressedThisFrame;
+            case GameKey.V: return keyboard.vKey.wasPressedThisFrame;
+            case GameKey.R: return keyboard.rKey.wasPressedThisFrame;
+            case GameKey.Space: return keyboard.spaceKey.wasPressedThisFrame;
+            default: return false;
+        }
+    }
+
+    static bool MouseLeftPressed() => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+    static bool MouseRightPressed() => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+    static bool MouseRightHeld() => Mouse.current != null && Mouse.current.rightButton.isPressed;
+    static Vector3 MousePosition() => Mouse.current != null ? (Vector3)Mouse.current.position.ReadValue() : Vector3.zero;
+
+    static bool PadPressed(PadButton button)
+    {
+        Gamepad pad = Gamepad.current;
+        if (pad == null)
+            return false;
+
+        switch (button)
+        {
+            case PadButton.South: return pad.buttonSouth.wasPressedThisFrame;
+            case PadButton.North: return pad.buttonNorth.wasPressedThisFrame;
+            case PadButton.LeftShoulder: return pad.leftShoulder.wasPressedThisFrame;
+            case PadButton.RightShoulder: return pad.rightShoulder.wasPressedThisFrame;
+            case PadButton.Select: return pad.selectButton.wasPressedThisFrame;
+            case PadButton.Start: return pad.startButton.wasPressedThisFrame;
+            default: return false;
+        }
+    }
+
+    static bool AnyPadButtonPressed()
+    {
+        Gamepad pad = Gamepad.current;
+        if (pad == null)
+            return false;
+
+        return pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame
+            || pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame
+            || pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame
+            || pad.selectButton.wasPressedThisFrame || pad.startButton.wasPressedThisFrame
+            || pad.dpad.up.wasPressedThisFrame || pad.dpad.down.wasPressedThisFrame
+            || pad.dpad.left.wasPressedThisFrame || pad.dpad.right.wasPressedThisFrame;
+    }
+
+    static Vector2 PadLeftStick() => Gamepad.current != null ? Gamepad.current.leftStick.ReadValue() : Vector2.zero;
+    static Vector2 PadRightStick() => Gamepad.current != null ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+    static float PadLeftTrigger() => Gamepad.current != null ? Gamepad.current.leftTrigger.ReadValue() : 0f;
+    static float PadRightTrigger() => Gamepad.current != null ? Gamepad.current.rightTrigger.ReadValue() : 0f;
+
+#else
+    // Legacy Input Manager: Xbox (XInput) layout on Windows
+
+    static bool KeyPressed(GameKey key)
+    {
+        switch (key)
+        {
+            case GameKey.A: return Input.GetKeyDown(KeyCode.A);
+            case GameKey.D: return Input.GetKeyDown(KeyCode.D);
+            case GameKey.V: return Input.GetKeyDown(KeyCode.V);
+            case GameKey.R: return Input.GetKeyDown(KeyCode.R);
+            case GameKey.Space: return Input.GetKeyDown(KeyCode.Space);
+            default: return false;
+        }
+    }
+
+    static bool MouseLeftPressed() => Input.GetMouseButtonDown(0);
+    static bool MouseRightPressed() => Input.GetMouseButtonDown(1);
+    static bool MouseRightHeld() => Input.GetMouseButton(1);
+    static Vector3 MousePosition() => Input.mousePosition;
+
+    static bool PadPressed(PadButton button)
+    {
+        switch (button)
+        {
+            case PadButton.South: return Input.GetKeyDown(KeyCode.JoystickButton0);
+            case PadButton.North: return Input.GetKeyDown(KeyCode.JoystickButton3);
+            case PadButton.LeftShoulder: return Input.GetKeyDown(KeyCode.JoystickButton4);
+            case PadButton.RightShoulder: return Input.GetKeyDown(KeyCode.JoystickButton5);
+            case PadButton.Select: return Input.GetKeyDown(KeyCode.JoystickButton6);
+            case PadButton.Start: return Input.GetKeyDown(KeyCode.JoystickButton7);
+            default: return false;
+        }
+    }
+
+    static bool AnyPadButtonPressed()
     {
         for (int i = 0; i < 20; i++)
         {
@@ -210,11 +326,10 @@ public class GameInput : MonoBehaviour
         return false;
     }
 
-    static Vector2 ReadStick(string xAxis, string yAxis)
-    {
-        Vector2 value = new Vector2(ReadAxis(xAxis), ReadAxis(yAxis));
-        return value.magnitude < StickDeadZone ? Vector2.zero : value;
-    }
+    static Vector2 PadLeftStick() => new Vector2(ReadAxis("GamepadMoveX"), ReadAxis("GamepadMoveY"));
+    static Vector2 PadRightStick() => new Vector2(ReadAxis("GamepadAimX"), ReadAxis("GamepadAimY"));
+    static float PadLeftTrigger() => ReadAxis("GamepadTriggerLeft");
+    static float PadRightTrigger() => ReadAxis("GamepadTriggerRight");
 
     // Reads an Input Manager axis; if the gamepad axes are missing from the
     // project settings, gamepad support is disabled instead of throwing every frame.
@@ -234,6 +349,7 @@ public class GameInput : MonoBehaviour
             return 0f;
         }
     }
+#endif
 
     // ---- Crosshair for gamepad mode ----
 

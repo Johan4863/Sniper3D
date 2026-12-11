@@ -136,7 +136,7 @@ GameObject:
   - component: {fileID: 8350879}
   - component: {fileID: 8350878}
   m_Layer: 0
-  m_Name: Plane
+  m_Name: Edge North
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -242,7 +242,7 @@ GameObject:
   - component: {fileID: 14567016}
   - component: {fileID: 14567015}
   m_Layer: 10
-  m_Name: Plane (3)
+  m_Name: Side West
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -348,7 +348,7 @@ GameObject:
   - component: {fileID: 35854366}
   - component: {fileID: 35854365}
   m_Layer: 0
-  m_Name: Sphere (1)
+  m_Name: Patrol Point 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -438,7 +438,7 @@ Transform:
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1212652458}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &39431316
 GameObject:
@@ -525,7 +525,7 @@ GameObject:
   - component: {fileID: 44085548}
   - component: {fileID: 44085547}
   m_Layer: 0
-  m_Name: Sphere (3)
+  m_Name: Patrol Point 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -615,7 +615,7 @@ Transform:
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1212652458}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &82049083
 GameObject:
@@ -795,7 +795,7 @@ GameObject:
   - component: {fileID: 231628856}
   - component: {fileID: 231628855}
   m_Layer: 0
-  m_Name: Virtual Camera3
+  m_Name: Virtual Camera 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -854,7 +854,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 160456410}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1234402430}
   m_LocalEulerAnglesHint: {x: 45, y: 180, z: 0}
 --- !u!1 &254518150
 GameObject:
@@ -1041,7 +1041,7 @@ GameObject:
   m_Component:
   - component: {fileID: 278596687}
   m_Layer: 10
-  m_Name: GameObject
+  m_Name: RunPoint South
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1073,7 +1073,7 @@ GameObject:
   - component: {fileID: 357539601}
   - component: {fileID: 357539600}
   m_Layer: 0
-  m_Name: Cameras
+  m_Name: Camera Switcher
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1220,7 +1220,7 @@ GameObject:
   - component: {fileID: 442777843}
   - component: {fileID: 442777842}
   m_Layer: 10
-  m_Name: Up
+  m_Name: Side Top
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1479,7 +1479,7 @@ GameObject:
   - component: {fileID: 455181117}
   - component: {fileID: 455181118}
   m_Layer: 8
-  m_Name: Enemy
+  m_Name: FieldOfView
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1535,7 +1535,7 @@ GameObject:
   - component: {fileID: 494399834}
   - component: {fileID: 494399833}
   m_Layer: 0
-  m_Name: Sphere
+  m_Name: Patrol Point 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1625,7 +1625,7 @@ Transform:
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1212652458}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &517997852
 GameObject:
@@ -1638,7 +1638,7 @@ GameObject:
   - component: {fileID: 517997854}
   - component: {fileID: 517997853}
   m_Layer: 0
-  m_Name: NPCNames
+  m_Name: NPC Names Toggle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1688,7 +1688,7 @@ GameObject:
   - component: {fileID: 544942850}
   - component: {fileID: 544942852}
   m_Layer: 0
-  m_Name: Camera1
+  m_Name: Camera 1
   m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1813,7 +1813,7 @@ GameObject:
   - component: {fileID: 621105150}
   - component: {fileID: 621105149}
   m_Layer: 0
-  m_Name: Virtual Camera5
+  m_Name: Virtual Camera 5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1872,7 +1872,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 787004180}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1234402430}
   m_LocalEulerAnglesHint: {x: 45, y: -90, z: 0}
 --- !u!1 &625834937
 GameObject:
@@ -2423,7 +2423,7 @@ GameObject:
   - component: {fileID: 676422050}
   - component: {fileID: 676422051}
   m_Layer: 8
-  m_Name: Enemy
+  m_Name: FieldOfView
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2479,7 +2479,7 @@ GameObject:
   - component: {fileID: 681963748}
   - component: {fileID: 681963747}
   m_Layer: 8
-  m_Name: Sphere
+  m_Name: Head
   m_TagString: SoldierHead
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2584,7 +2584,7 @@ GameObject:
   - component: {fileID: 693673978}
   - component: {fileID: 693673977}
   m_Layer: 8
-  m_Name: NamePlate (1)
+  m_Name: NamePlate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3101,7 +3101,7 @@ GameObject:
   - component: {fileID: 740398553}
   - component: {fileID: 740398552}
   m_Layer: 0
-  m_Name: Ammo
+  m_Name: Ammo HUD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3156,7 +3156,7 @@ GameObject:
   - component: {fileID: 749318785}
   - component: {fileID: 749318784}
   m_Layer: 10
-  m_Name: button
+  m_Name: AlarmButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3460,7 +3460,7 @@ GameObject:
   - component: {fileID: 789020357}
   - component: {fileID: 789020356}
   m_Layer: 5
-  m_Name: Canvas
+  m_Name: HUD Canvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3643,7 +3643,7 @@ GameObject:
   m_Component:
   - component: {fileID: 853005268}
   m_Layer: 10
-  m_Name: GameObject (2)
+  m_Name: RunPoint East
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3677,7 +3677,7 @@ GameObject:
   - component: {fileID: 874788700}
   - component: {fileID: 874788699}
   m_Layer: 0
-  m_Name: EscapeRoute (1)
+  m_Name: Escape Point 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3767,7 +3767,7 @@ Transform:
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1100430759}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &880777835
 GameObject:
@@ -3877,7 +3877,7 @@ GameObject:
   - component: {fileID: 917048092}
   - component: {fileID: 917048091}
   m_Layer: 0
-  m_Name: EscapeRoute (2)
+  m_Name: Escape Point 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3967,7 +3967,7 @@ Transform:
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1100430759}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &931654528
 GameObject:
@@ -3982,7 +3982,7 @@ GameObject:
   - component: {fileID: 931654530}
   - component: {fileID: 931654529}
   m_Layer: 0
-  m_Name: EscapeRoute
+  m_Name: Escape Point 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4072,7 +4072,7 @@ Transform:
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1100430759}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &963194225
 GameObject:
@@ -4245,7 +4245,7 @@ GameObject:
   - component: {fileID: 1055969409}
   - component: {fileID: 1055969408}
   m_Layer: 0
-  m_Name: Sphere (2)
+  m_Name: Patrol Point 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4335,7 +4335,7 @@ Transform:
   m_LocalScale: {x: 0.1, y: 0.1, z: 0.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1212652458}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1077506300
 GameObject:
@@ -4348,7 +4348,7 @@ GameObject:
   - component: {fileID: 1077506301}
   - component: {fileID: 1077506302}
   m_Layer: 0
-  m_Name: LevelSettings
+  m_Name: Level Settings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4394,7 +4394,7 @@ GameObject:
   - component: {fileID: 1124641606}
   - component: {fileID: 1124641605}
   m_Layer: 10
-  m_Name: Plane
+  m_Name: Side North
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4500,7 +4500,7 @@ GameObject:
   - component: {fileID: 1187939106}
   - component: {fileID: 1187939105}
   m_Layer: 8
-  m_Name: Sphere
+  m_Name: Head
   m_TagString: TargetHead
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4608,7 +4608,7 @@ GameObject:
   - component: {fileID: 1258839530}
   - component: {fileID: 1258839528}
   m_Layer: 0
-  m_Name: Camera3
+  m_Name: Camera 3
   m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4746,7 +4746,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: c9c8536b65136cf438bf1736f56bd3d4, type: 2}
     - target: {fileID: 919132149155446097, guid: e3982e1d4235ee649984a6a47eda1a4c, type: 3}
       propertyPath: m_Name
-      value: uploads_files_3147231_IKEA+Lack+Side+Table+55x55x45
+      value: Table (IKEA Lack)
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: e3982e1d4235ee649984a6a47eda1a4c, type: 3}
       propertyPath: m_Layer
@@ -4889,7 +4889,7 @@ GameObject:
   - component: {fileID: 1294508126}
   - component: {fileID: 1294508125}
   m_Layer: 0
-  m_Name: RedMaterial
+  m_Name: Table Mat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5122,7 +5122,7 @@ GameObject:
   - component: {fileID: 1420111578}
   - component: {fileID: 1420111577}
   m_Layer: 0
-  m_Name: Virtual Camera7
+  m_Name: Virtual Camera 7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5181,7 +5181,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 707834533}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1234402430}
   m_LocalEulerAnglesHint: {x: 135, y: 180, z: -540}
 --- !u!1 &1424490481
 GameObject:
@@ -5196,7 +5196,7 @@ GameObject:
   - component: {fileID: 1424490484}
   - component: {fileID: 1424490483}
   m_Layer: 0
-  m_Name: Plane (1)
+  m_Name: Edge South
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5452,7 +5452,7 @@ GameObject:
   - component: {fileID: 1509349142}
   - component: {fileID: 1509349141}
   m_Layer: 10
-  m_Name: Plane (1)
+  m_Name: Side South
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5556,7 +5556,7 @@ GameObject:
   - component: {fileID: 1536927778}
   - component: {fileID: 1536927776}
   m_Layer: 0
-  m_Name: Camera5
+  m_Name: Camera 5
   m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5837,7 +5837,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1613928360}
   m_Layer: 10
-  m_Name: GameObject (3)
+  m_Name: RunPoint West
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6189,7 +6189,7 @@ GameObject:
   - component: {fileID: 1711709360}
   - component: {fileID: 1711709359}
   m_Layer: 10
-  m_Name: Cube
+  m_Name: Alarm Box
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6304,7 +6304,7 @@ GameObject:
   - component: {fileID: 1926566579}
   - component: {fileID: 1926566578}
   m_Layer: 8
-  m_Name: Sphere
+  m_Name: Head
   m_TagString: CivilianHead
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6406,7 +6406,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1928011724}
   m_Layer: 10
-  m_Name: GameObject (1)
+  m_Name: RunPoint North
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6438,7 +6438,7 @@ GameObject:
   - component: {fileID: 1950245599}
   - component: {fileID: 1950245598}
   m_Layer: 0
-  m_Name: Virtual Camera1
+  m_Name: Virtual Camera 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6497,7 +6497,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1538546541}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1234402430}
   m_LocalEulerAnglesHint: {x: 45, y: 90, z: 0}
 --- !u!1 &1958592015
 GameObject:
@@ -6510,7 +6510,7 @@ GameObject:
   - component: {fileID: 1958592017}
   - component: {fileID: 1958592016}
   m_Layer: 0
-  m_Name: Camera7
+  m_Name: Camera 7
   m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6826,7 +6826,7 @@ GameObject:
   - component: {fileID: 2077427468}
   - component: {fileID: 2077427467}
   m_Layer: 10
-  m_Name: Plane (2)
+  m_Name: Side East
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6998,7 +6998,7 @@ GameObject:
   - component: {fileID: 2114598656}
   - component: {fileID: 2114598657}
   m_Layer: 8
-  m_Name: Enemy
+  m_Name: FieldOfView
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7150,7 +7150,7 @@ GameObject:
   - component: {fileID: 2137855095}
   - component: {fileID: 2137855096}
   m_Layer: 7
-  m_Name: Laser
+  m_Name: Laser Sight
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7405,37 +7405,325 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!1660057539 &9223372036854775807
-SceneRoots:
+--- !u!1 &1059735404
+GameObject:
   m_ObjectHideFlags: 0
-  m_Roots:
-  - {fileID: 705507995}
-  - {fileID: 1282543342}
-  - {fileID: 1536927778}
-  - {fileID: 544942851}
-  - {fileID: 1258839530}
-  - {fileID: 1958592017}
-  - {fileID: 1294508128}
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1212652458}
+  m_Layer: 0
+  m_Name: Patrol Points
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1212652458
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1059735404}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 35854368}
+  - {fileID: 494399836}
+  - {fileID: 1055969411}
+  - {fileID: 44085550}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1674509601
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1100430759}
+  m_Layer: 0
+  m_Name: Escape Route
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1100430759
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1674509601}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 931654532}
+  - {fileID: 917048094}
+  - {fileID: 874788702}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1876713002
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1234402430}
+  m_Layer: 0
+  m_Name: Virtual Cameras (unused)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1234402430
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1876713002}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
   - {fileID: 621105150}
   - {fileID: 1950245599}
   - {fileID: 231628856}
   - {fileID: 1420111578}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1615221776
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1367345749}
+  m_Layer: 0
+  m_Name: --- ENVIRONMENT ---
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1367345749
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1615221776}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1565307489
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1697748485}
+  m_Layer: 0
+  m_Name: --- CAMERAS ---
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1697748485
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1565307489}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1968302242
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1406757596}
+  m_Layer: 0
+  m_Name: --- NPCS ---
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1406757596
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1968302242}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1480701269
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1325282096}
+  m_Layer: 0
+  m_Name: --- NAVIGATION ---
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1325282096
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1480701269}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1362974113
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1402319238}
+  m_Layer: 0
+  m_Name: --- GAMEPLAY ---
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1402319238
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1362974113}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1236073067
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1195438963}
+  m_Layer: 0
+  m_Name: --- UI ---
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1195438963
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1236073067}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 1367345749}
+  - {fileID: 705507995}
+  - {fileID: 1282543342}
+  - {fileID: 1294508128}
+  - {fileID: 1711709362}
+  - {fileID: 1697748485}
   - {fileID: 357539601}
+  - {fileID: 1536927778}
+  - {fileID: 544942851}
+  - {fileID: 1258839530}
+  - {fileID: 1958592017}
+  - {fileID: 1234402430}
+  - {fileID: 1406757596}
   - {fileID: 450439746}
   - {fileID: 762504679}
-  - {fileID: 494399836}
-  - {fileID: 35854368}
-  - {fileID: 1055969411}
-  - {fileID: 44085550}
-  - {fileID: 517997854}
-  - {fileID: 789020359}
-  - {fileID: 2108313176}
-  - {fileID: 2137855094}
-  - {fileID: 1711709362}
-  - {fileID: 931654532}
-  - {fileID: 917048094}
-  - {fileID: 874788702}
   - {fileID: 735127525}
-  - {fileID: 254518154}
-  - {fileID: 740398553}
+  - {fileID: 1325282096}
+  - {fileID: 1212652458}
+  - {fileID: 1100430759}
+  - {fileID: 1402319238}
+  - {fileID: 2137855094}
   - {fileID: 1077506301}
+  - {fileID: 517997854}
+  - {fileID: 1195438963}
+  - {fileID: 789020359}
+  - {fileID: 740398553}
+  - {fileID: 254518154}
+  - {fileID: 2108313176}
