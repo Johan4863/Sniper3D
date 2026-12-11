@@ -19,7 +19,7 @@ public class ChangeImageOnKeyPress : MonoBehaviour
             return;
 
         // Cycle to the next image with V
-        if (Input.GetKeyDown(KeyCode.V))
+        if (GameInput.IntelViewPressed)
         {
             currentIndex = (currentIndex + 1) % images.Length;
             imageComponent.sprite = images[currentIndex];

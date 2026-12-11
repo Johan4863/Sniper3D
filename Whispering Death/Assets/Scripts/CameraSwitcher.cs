@@ -25,10 +25,10 @@ public class CameraSwitcher : MonoBehaviour
         if (cameras == null || cameras.Length == 0)
             return;
 
-        // A / D cycle through cameras
-        if (Input.GetKeyDown(KeyCode.A))
+        // A / D (or LB / RB) cycle through cameras
+        if (GameInput.PreviousCameraPressed)
             SwitchCamera((currentCameraIndex - 1 + cameras.Length) % cameras.Length);
-        else if (Input.GetKeyDown(KeyCode.D))
+        else if (GameInput.NextCameraPressed)
             SwitchCamera((currentCameraIndex + 1) % cameras.Length);
     }
 

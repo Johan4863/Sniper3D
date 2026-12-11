@@ -25,9 +25,9 @@ public class CameraMovement : MonoBehaviour
         if (virtualCameras == null || virtualCameras.Length == 0)
             return;
 
-        if (Input.GetKeyDown(KeyCode.A))
+        if (GameInput.PreviousCameraPressed)
             Switch((currentCameraIndex - 1 + virtualCameras.Length) % virtualCameras.Length);
-        else if (Input.GetKeyDown(KeyCode.D))
+        else if (GameInput.NextCameraPressed)
             Switch((currentCameraIndex + 1) % virtualCameras.Length);
     }
 

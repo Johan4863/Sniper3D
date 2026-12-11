@@ -63,7 +63,7 @@ public class SimpleAI : MonoBehaviour
         if (!isDead && CompareTag("DeadEnemy"))
             OnDeath();
 
-        if (Input.GetKeyDown(KeyCode.V) && lastToggleFrame != Time.frameCount)
+        if (GameInput.IntelViewPressed && lastToggleFrame != Time.frameCount)
         {
             lastToggleFrame = Time.frameCount;
             ToggleHighlight();

@@ -8,7 +8,7 @@ public class SwitchCamera : MonoBehaviour
 
     void Update()
     {
-        if (!switched && Input.GetKeyDown(KeyCode.Space))
+        if (!switched && GameInput.StartPressed)
         {
             switched = true;
             Invoke("SwitchToVisualCamera", 2f);

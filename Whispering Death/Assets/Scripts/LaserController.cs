@@ -52,7 +52,7 @@ public class LaserController : MonoBehaviour
 
         bool hasHit = CastLaserRay(out RaycastHit hit);
 
-        if (Input.GetMouseButtonDown(0) && CanShoot())
+        if (GameInput.FirePressed && CanShoot())
             Shoot(hasHit, hit);
     }
 
@@ -66,7 +66,7 @@ public class LaserController : MonoBehaviour
     // Updates the laser line and aim marker. Returns true if something was hit.
     bool CastLaserRay(out RaycastHit hit)
     {
-        Ray ray = playerCamera.ScreenPointToRay(Input.mousePosition);
+        Ray ray = playerCamera.ScreenPointToRay(GameInput.AimScreenPosition);
         Vector3 laserStartPosition = playerCamera.transform.position - playerCamera.transform.up * laserOffset;
         lineRenderer.SetPosition(0, laserStartPosition);
 

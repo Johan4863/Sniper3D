@@ -13,7 +13,7 @@ public class TextGravity : MonoBehaviour
 
     void Update()
     {
-        if (!gravityActivated && Input.GetKeyDown(KeyCode.Space))
+        if (!gravityActivated && GameInput.StartPressed)
         {
             rb.useGravity = true;
             gravityActivated = true;

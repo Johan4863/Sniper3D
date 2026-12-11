@@ -37,14 +37,23 @@ Main level: `Assets/Maps/sample.unity`, menu: `Assets/Maps/menu.unity`.
 
 ### Controls
 
-| Key | Action |
-| --- | --- |
-| Mouse | Aim the laser sight |
-| Left mouse button | Shoot (1 s cooldown, 10 rounds) |
-| A / D | Switch to previous / next camera |
-| V | Intel view: show NPC names and color NPCs by role (red soldiers, gold target, blue civilians) |
-| R | Restart level |
-| Space | (Menu) start intro camera |
+Keyboard + mouse and gamepad (Xbox layout) both work. The game switches to the
+gamepad as soon as you touch it, and back when you move the mouse.
+
+| Action | Keyboard / mouse | Gamepad |
+| --- | --- | --- |
+| Aim | Mouse | Right or left stick (moves an on-screen crosshair) |
+| Precise aim | - | Hold LT (slower crosshair) |
+| Shoot (1 s cooldown, 10 rounds) | Left mouse button | RT or A |
+| Previous / next camera | A / D | LB / RB |
+| Intel view: NPC names and role colors (red soldiers, gold target, blue civilians) | V | Y |
+| Restart level | R | Back / View |
+| Start (menu) | Space | A or Start |
+
+Gamepad input uses Unity's legacy Input Manager. The axes `GamepadAimX/Y`, `GamepadMoveX/Y`
+and `GamepadTriggerLeft/Right` are defined in *Project Settings > Input Manager* and mapped
+for XInput (Xbox) controllers on Windows. Other platforms or controllers may need
+different axis numbers there. All input goes through `Assets/Scripts/GameInput.cs`.
 
 ### Fixes and improvements
 
@@ -57,4 +66,5 @@ Main level: `Assets/Maps/sample.unity`, menu: `Assets/Maps/menu.unity`.
 - **Cameras:** `CameraSwitcher` now starts on the configured camera with the correct index. NPC name labels face the active camera instead of `Camera.main`.
 - **Restart (R)** reloads by scene name, so it works even when the scene is not in Build Settings. Both maps were added to Build Settings.
 - `CameraMovement2.cs` renamed to `CameraMovement.cs` to match its class name (Unity requires this). Scripts with Polish comments were re-saved as UTF-8.
+- Gamepad support through a central `GameInput` class (virtual crosshair, precise aim, all actions mapped).
 - Null and empty-array guards added in the HUD, name toggle and image switcher; HUD updates only when ammo changes.
