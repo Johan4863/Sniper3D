@@ -28,6 +28,8 @@ public class SimpleAI : MonoBehaviour
     private float waypointWaitTime = 0f;
     private float alertedWaypointWaitTime = 0f;
     private bool isDead = false;
+    private bool frozen = false;          // stands still (e.g. after finding a body)
+    private bool reversePatrol = false;   // shot guard without an escape route runs the patrol backwards
     private Coroutine wobbleRoutine;
 
     // ---- Shared "intel view" (V key) state ----
@@ -72,13 +74,42 @@ public class SimpleAI : MonoBehaviour
         if (isDead)
             return;
 
+        if (frozen)
+            return;
+
         if (targetAlerted && alertedRoute != null && alertedRoute.Length > 0)
             FollowRoute(alertedRoute, ref currentEscapeRouteIndex, ref alertedWaypointWaitTime, alertedSpeed, delayBetweenAlertedWaypoints);
-        else if (!targetAlerted && waypoints != null && waypoints.Length > 0)
-            FollowRoute(waypoints, ref currentWaypointIndex, ref waypointWaitTime, speed, delayBetweenWaypoints);
+        else if (waypoints != null && waypoints.Length > 0)
+            FollowRoute(waypoints, ref currentWaypointIndex, ref waypointWaitTime, speed, delayBetweenWaypoints, reversePatrol);
     }
 
-    void FollowRoute(Transform[] route, ref int index, ref float waitTime, float moveSpeed, float delay)
+    /// A wounded guard speeds up and runs a new route (escape route, or the patrol backwards).
+    public void OnShot(float speedMultiplier)
+    {
+        frozen = false;
+        speed *= speedMultiplier;
+        alertedSpeed *= speedMultiplier;
+
+        if (alertedRoute != null && alertedRoute.Length > 0)
+            targetAlerted = true;
+        else
+            reversePatrol = !reversePatrol;
+    }
+
+    /// Run along the escape route.
+    public void Flee()
+    {
+        frozen = false;
+        targetAlerted = true;
+    }
+
+    /// Stop and stay in place.
+    public void Freeze()
+    {
+        frozen = true;
+    }
+
+    void FollowRoute(Transform[] route, ref int index, ref float waitTime, float moveSpeed, float delay, bool reverse = false)
     {
         Vector3 targetPosition = route[index].position;
         transform.position = Vector3.MoveTowards(transform.position, targetPosition, moveSpeed * Time.deltaTime);
@@ -89,7 +120,7 @@ public class SimpleAI : MonoBehaviour
             waitTime += Time.deltaTime;
             if (waitTime >= delay)
             {
-                index = (index + 1) % route.Length;
+                index = reverse ? (index - 1 + route.Length) % route.Length : (index + 1) % route.Length;
                 waitTime = 0f;
             }
         }

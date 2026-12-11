@@ -30,23 +30,28 @@ Already in the game (`Assets/Maps/sample.unity`):
 
 ---
 
-## Phase 1 — Core loop (Basic mode MVP)
+## Phase 1 — Core loop (Basic mode MVP) ✅
+
+> Done in code; still needs a playtest pass in Unity. Defaults chosen for the open questions:
+> the alarm doesn't end the mission by itself, the target escapes 10 s later; civilian penalty
+> stacks (0.8 per kill); running out of ammo fails the mission. All of these are settings in
+> `Assets/Resources/Modes/Basic.asset`.
 
 Goal: one complete mission from start to finish, with alarm, score and a results screen.
 
 | # | Task | Size | Notes |
 |---|------|------|-------|
-| 1.1 | **Mode rules as data:** a `ModeRules` ScriptableObject holding HP per role, alarm delays, ammo, timers and flags | M | Base for every later mode: modes become data instead of code forks |
-| 1.2 | **NPC roles:** an `NpcRole` enum (Target, Guard, Civilian, Spy, AdditionalTarget) that replaces tag checks; HP comes from the rules (Target 1, Guard 5, Civilian 1, Spy 1) | M | Keep tags for colliders and heads |
-| 1.3 | **Game events bus:** `OnKill`, `OnShot`, `OnBodyFound`, `OnAlarm`, `OnMissionEnd` | S | Score, objectives and events all listen here |
-| 1.4 | **Alarm system:** an `AlarmManager` with a pending state and a countdown (default 3 s) that can be cancelled when the caller dies | M | |
-| 1.5 | **Shot guard:** speed boost, switches to a new route, raises the alarm after 3 s (unless killed first) | S | Extends the current `targetAlerted` |
-| 1.6 | **Body discovery:** reuse `FieldOfView` to look for `DeadEnemy` bodies; the guard stops and calls reinforcements after 3 s | M | Fix the FOV target mask |
-| 1.7 | **Alarm-button civilians:** a panicking civilian runs to the alarm box; reaching it raises the alarm | S | Call `CivilianAI.SetCanRun` |
-| 1.8 | **Security cameras:** indestructible, detect bodies inside a view cone, raise the alarm | M | Shares the detection code from 1.6 |
-| 1.9 | **Magazine and reload:** per-map ammo; reload only after the last round of the magazine | S | Extend `AmmoHud` |
-| 1.10 | **Score and results:** target killed = win; alarm or out of ammo = lose (as the rules define); civilian kill −20%; results screen | M | Decide how penalties stack (see Open questions) |
-| 1.11 | **Flow:** menu → level → results → retry/menu | S | |
+| 1.1 | ✅ **Mode rules as data:** a `ModeRules` ScriptableObject holding HP per role, alarm delays, ammo, timers and flags | M | Base for every later mode: modes become data instead of code forks |
+| 1.2 | ✅ **NPC roles:** an `NpcRole` enum (Target, Guard, Civilian, Spy, AdditionalTarget) that replaces tag checks; HP comes from the rules (Target 1, Guard 5, Civilian 1, Spy 1) | M | Keep tags for colliders and heads |
+| 1.3 | ✅ **Game events bus:** `OnKill`, `OnShot`, `OnBodyFound`, `OnAlarm`, `OnMissionEnd` | S | Score, objectives and events all listen here |
+| 1.4 | ✅ **Alarm system:** an `AlarmManager` with a pending state and a countdown (default 3 s) that can be cancelled when the caller dies | M | |
+| 1.5 | ✅ **Shot guard:** speed boost, switches to a new route, raises the alarm after 3 s (unless killed first) | S | Extends the current `targetAlerted` |
+| 1.6 | ✅ **Body discovery:** reuse `FieldOfView` to look for `DeadEnemy` bodies; the guard stops and calls reinforcements after 3 s | M | Fix the FOV target mask |
+| 1.7 | ✅ **Alarm-button civilians:** a panicking civilian runs to the alarm box; reaching it raises the alarm | S | Call `CivilianAI.SetCanRun` |
+| 1.8 | ✅ **Security cameras:** indestructible, detect bodies inside a view cone, raise the alarm | M | Shares the detection code from 1.6 |
+| 1.9 | ✅ **Magazine and reload:** per-map ammo; reload only after the last round of the magazine | S | Extend `AmmoHud` |
+| 1.10 | ✅ **Score and results:** target killed = win; alarm or out of ammo = lose (as the rules define); civilian kill −20%; results screen | M | Decide how penalties stack (see Open questions) |
+| 1.11 | ✅ **Flow:** menu → level → results → retry/menu | S | |
 
 **Done when:** a mission can be played start to finish, the alarm can be triggered in every listed way, and a score is shown.
 

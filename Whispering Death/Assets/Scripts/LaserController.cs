@@ -16,8 +16,6 @@ public class LaserController : MonoBehaviour
     public AmmoHud ammoHud;
 
     private const string LaserLayerName = "LaserLayer";
-    private const int BodyDamage = 1;
-    private const int HeadDamage = 2;
 
     private Camera playerCamera;
     private GameObject ballObject; // Aim marker, created once and reused
@@ -49,6 +47,12 @@ public class LaserController : MonoBehaviour
         UpdateLaserVisibility();
 
         bool hasHit = CastLaserRay(out RaycastHit hit);
+
+        if (!MissionManager.IsPlaying)
+            return;
+
+        if (GameInput.ReloadPressed && ammoHud != null)
+            ammoHud.TryStartReload();
 
         if (GameInput.FirePressed && CanShoot())
             Shoot(hasHit, hit);
@@ -113,10 +117,14 @@ public class LaserController : MonoBehaviour
             }
         }
 
-        if (enemy == null || !enemy.IsAlive)
+        bool hitNpc = enemy != null && enemy.IsAlive;
+        GameEvents.RaiseShotFired(hitNpc);
+        if (!hitNpc)
             return;
 
-        enemy.TakeDamage(IsHead(hitCollider) ? HeadDamage : BodyDamage);
+        ModeRules rules = ModeRules.Active;
+        bool headshot = IsHead(hitCollider);
+        enemy.TakeDamage(headshot ? rules.headDamage : rules.bodyDamage, headshot);
     }
 
     static bool IsBody(Collider collider)

@@ -6,9 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Maps/sample.unity
-    guid: c9b980b0ed77ca8418f014ea9cb0ca86
-  - enabled: 1
     path: Assets/Maps/menu.unity
     guid: d56ca6f70a888154fb43e552cda9fff2
+  - enabled: 1
+    path: Assets/Maps/sample.unity
+    guid: c9b980b0ed77ca8418f014ea9cb0ca86
   m_configObjects: {}

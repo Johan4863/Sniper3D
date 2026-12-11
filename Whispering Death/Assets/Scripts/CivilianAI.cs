@@ -1,28 +1,46 @@
 using UnityEngine;
 
+/// <summary>
+/// A civilian who, when panicking, runs to the nearest point next to the alarm
+/// button. Reaching it raises the alarm.
+/// </summary>
 public class CivilianAI : MonoBehaviour
 {
-    public Transform[] waypoints; // Possible destinations (e.g. alarm buttons)
+    public Transform[] waypoints; // Points next to the alarm button
     public float runSpeed = 10f;
+    [Tooltip("Distance at which the civilian counts as having reached the button.")]
+    public float arriveDistance = 0.02f;
 
-    public bool canRun = false; // Set to true when the civilian panics
+    public bool canRun = false; // True while the civilian is panicking
+
+    private bool reachedButton = false;
+    private Transform destination;
 
     void Update()
     {
-        if (!canRun || waypoints == null || waypoints.Length == 0 || CompareTag("DeadEnemy"))
+        if (!canRun || reachedButton || waypoints == null || waypoints.Length == 0 || CompareTag("DeadEnemy"))
             return;
 
-        Transform nearestWaypoint = FindNearestWaypoint();
-        if (nearestWaypoint == null)
+        if (destination == null)
+            destination = FindNearestWaypoint();
+        if (destination == null)
             return;
 
         // Turn towards the destination without tilting
-        Vector3 direction = nearestWaypoint.position - transform.position;
+        Vector3 direction = destination.position - transform.position;
         direction.y = 0f;
         if (direction != Vector3.zero)
             transform.rotation = Quaternion.LookRotation(direction);
 
-        transform.position = Vector3.MoveTowards(transform.position, nearestWaypoint.position, runSpeed * Time.deltaTime);
+        transform.position = Vector3.MoveTowards(transform.position, destination.position, runSpeed * Time.deltaTime);
+
+        if (Vector3.Distance(transform.position, destination.position) <= arriveDistance)
+        {
+            reachedButton = true;
+            canRun = false;
+            if (ModeRules.Active.civilianRaisesAlarmAtButton)
+                AlarmManager.RequestAlarm(this, 0f, $"{name} pressed the alarm button");
+        }
     }
 
     Transform FindNearestWaypoint()
@@ -46,8 +64,18 @@ public class CivilianAI : MonoBehaviour
         return nearestWaypoint;
     }
 
+    /// Start running to the alarm button.
+    public void Panic()
+    {
+        if (!reachedButton)
+            canRun = true;
+    }
+
     public void SetCanRun(bool value)
     {
-        canRun = value;
+        if (value)
+            Panic();
+        else
+            canRun = false;
     }
 }

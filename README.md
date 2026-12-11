@@ -37,6 +37,20 @@ The original repository is left untouched.
 **Unity version:** Unity 6 (6000.3.10f1). The project was upgraded from 2022.3.23f1. Open the `Whispering Death` folder in Unity Hub.
 Main level: `Assets/Maps/sample.unity`, menu: `Assets/Maps/menu.unity`.
 
+### Mission (Basic mode)
+
+Kill the target to win. You lose if the alarm goes off and the target escapes (10 s),
+if you run out of ammo, or if a time limit runs out. The alarm can be raised by:
+
+- a **wounded guard**: he runs faster on a new route and calls it in after 3 s, unless you finish him
+- an NPC that **finds a body**: guards stop and call it in after 3 s
+- a **civilian reaching the alarm button**: civilians near a shot NPC panic and run for it
+- the **security camera**, which pans across the table and spots bodies (it can't be destroyed)
+
+HP: target 1, guards 5, civilians 1 (body shot 1, headshot 3). Magazine of 6 + 6 spare.
+Score: target, guards, headshots, silent and time bonuses; each dead civilian costs 20%.
+All rules live in `Assets/Resources/Modes/Basic.asset` (a `ModeRules` asset).
+
 ### Controls
 
 Keyboard + mouse and gamepad (Xbox layout) both work. The game switches to the
@@ -46,10 +60,12 @@ gamepad as soon as you touch it, and back when you move the mouse.
 | --- | --- | --- |
 | Aim | Mouse | Right or left stick (moves an on-screen crosshair) |
 | Steady camera (hold breath) | Hold right mouse button | Hold LT (also slows the crosshair) |
-| Shoot (1 s cooldown, 10 rounds) | Left mouse button | RT or A |
+| Shoot (1 s cooldown) | Left mouse button | RT or A |
+| Reload (only with an empty magazine) | R | X |
 | Walk to previous / next viewpoint | A / D | LB / RB |
 | Intel view: NPC names and role colors (red soldiers, gold target, blue civilians) | V | Y |
-| Restart level | R | Back / View |
+| Restart level | F5 | Back / View |
+| Results screen: retry / menu | Enter / Esc | A / B |
 | Start (menu) | Space | A or Start |
 
 Gamepads use the **Input System** package (Xbox, PlayStation, Switch Pro and most other

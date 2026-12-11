@@ -1,26 +1,44 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Health, role and reactions of an NPC (target, guard, civilian, spy).
+/// Health comes from the active ModeRules.
+/// </summary>
 public class EnemyController : MonoBehaviour
 {
+    [Tooltip("Auto = derived from the tag (Target, Soldier = Guard, Civilian).")]
+    public NpcRole role = NpcRole.Auto;
+    [Tooltip("Take health from the active ModeRules instead of the values below.")]
+    public bool healthFromRules = true;
+
     public float health = 2f;
     public float maxHP = 2f;
     public float recordedHP;
 
     private bool isAlive = true;
+    private SimpleAI ai;
+    private CivilianAI civilianAI;
 
     public bool IsAlive => isAlive;
+    public NpcRole Role { get; private set; }
+    public bool KilledByHeadshot { get; private set; }
 
-    // All active NPCs (used by aim assist)
+    // All active NPCs (used by aim assist, detection and the mission)
     private static readonly List<EnemyController> all = new List<EnemyController>();
     public static IReadOnlyList<EnemyController> All => all;
 
     // Body and head colliders of this NPC
     public Collider[] Colliders { get; private set; } = new Collider[0];
 
+    public bool IsTargetRole => Role == NpcRole.Target || Role == NpcRole.AdditionalTarget;
+
     private void Awake()
     {
         Colliders = GetComponentsInChildren<Collider>();
+        ai = GetComponent<SimpleAI>();
+        civilianAI = GetComponent<CivilianAI>();
+        Role = role != NpcRole.Auto ? role : RoleFromTag();
     }
 
     private void OnEnable()
@@ -36,10 +54,27 @@ public class EnemyController : MonoBehaviour
 
     private void Start()
     {
-        recordedHP = maxHP;
+        if (healthFromRules)
+        {
+            maxHP = ModeRules.Active.HealthFor(Role);
+            health = maxHP;
+        }
+        recordedHP = health;
+    }
+
+    NpcRole RoleFromTag()
+    {
+        if (CompareTag("Target")) return NpcRole.Target;
+        if (CompareTag("Civilian")) return NpcRole.Civilian;
+        return NpcRole.Guard;
     }
 
     public void TakeDamage(float damage)
+    {
+        TakeDamage(damage, false);
+    }
+
+    public void TakeDamage(float damage, bool headshot)
     {
         if (!isAlive)
             return;
@@ -48,30 +83,78 @@ public class EnemyController : MonoBehaviour
         recordedHP = health;
 
         if (health <= 0)
-        {
-            Die();
-        }
-        else if (health < maxHP)
-        {
-            // A wounded (but not killed) NPC raises the alarm
-            AlertNPCs();
-        }
+            Die(headshot);
+        else
+            OnWounded();
     }
 
-    // Alerts every NPC that has an escape route configured.
-    // NPCs without one would just stop patrolling, so they are skipped.
-    static void AlertNPCs()
+    void OnWounded()
     {
-        foreach (SimpleAI ai in FindObjectsByType<SimpleAI>(FindObjectsSortMode.None))
+        ModeRules rules = ModeRules.Active;
+        GameEvents.RaiseNpcWounded(this);
+
+        switch (Role)
         {
-            if (ai.alertedRoute != null && ai.alertedRoute.Length > 0)
-                ai.targetAlerted = true;
+            case NpcRole.Guard:
+                // Runs a new route faster and calls the alarm in after a delay
+                if (ai != null)
+                    ai.OnShot(rules.shotGuardSpeedMultiplier);
+                AlarmManager.RequestAlarm(this, rules.shotGuardAlarmDelay, $"{name} was shot and called it in");
+                break;
+
+            case NpcRole.Target:
+            case NpcRole.AdditionalTarget:
+                if (ai != null)
+                    ai.Flee();
+                AlarmManager.RequestAlarm(this, rules.shotGuardAlarmDelay, $"{name} was shot and called for help");
+                break;
+
+            default:
+                Panic();
+                break;
         }
     }
 
-    void Die()
+    /// Called by FieldOfView when this NPC sees a dead body.
+    public void OnBodySpotted(EnemyController body)
+    {
+        if (!isAlive)
+            return;
+
+        ModeRules rules = ModeRules.Active;
+        switch (Role)
+        {
+            case NpcRole.Guard:
+                // Stays in place and calls reinforcements
+                if (ai != null)
+                    ai.Freeze();
+                AlarmManager.RequestAlarm(this, rules.bodyFoundAlarmDelay, $"{name} found a body");
+                break;
+
+            case NpcRole.Target:
+            case NpcRole.AdditionalTarget:
+                if (ai != null)
+                    ai.Flee();
+                AlarmManager.RequestAlarm(this, rules.bodyFoundAlarmDelay, $"{name} found a body");
+                break;
+
+            default:
+                Panic();
+                break;
+        }
+    }
+
+    /// Civilians and spies run to the alarm button.
+    public void Panic()
+    {
+        if (isAlive && civilianAI != null)
+            civilianAI.Panic();
+    }
+
+    void Die(bool headshot)
     {
         isAlive = false;
+        KilledByHeadshot = headshot;
 
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb == null)
@@ -83,5 +166,7 @@ public class EnemyController : MonoBehaviour
 
         // Mark as dead (used by AI and detection)
         gameObject.tag = "DeadEnemy";
+
+        GameEvents.RaiseNpcKilled(this, headshot);
     }
 }

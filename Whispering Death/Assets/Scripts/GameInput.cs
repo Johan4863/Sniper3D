@@ -18,6 +18,7 @@ using UnityEngine.InputSystem;
 ///   RT or A                   shoot
 ///   LB / RB                   previous / next camera
 ///   Y                         intel view (NPC names and role colors)
+///   X                         reload (empty magazine only)
 ///   Back (View)               restart level
 ///   A or Start                start (menu)
 ///
@@ -98,8 +99,20 @@ public class GameInput : MonoBehaviour
     public static bool IntelViewPressed =>
         KeyPressed(GameKey.V) || PadPressed(PadButton.North);
 
+    /// Reload (only works with an empty magazine).
+    public static bool ReloadPressed =>
+        KeyPressed(GameKey.R) || PadPressed(PadButton.West);
+
     public static bool RestartPressed =>
-        KeyPressed(GameKey.R) || PadPressed(PadButton.Select);
+        KeyPressed(GameKey.F5) || PadPressed(PadButton.Select);
+
+    /// Confirm on menus and the results screen.
+    public static bool ConfirmPressed =>
+        KeyPressed(GameKey.Enter) || KeyPressed(GameKey.Space) || PadPressed(PadButton.South);
+
+    /// Back on menus and the results screen.
+    public static bool BackPressed =>
+        KeyPressed(GameKey.Escape) || PadPressed(PadButton.East);
 
     public static bool StartPressed =>
         KeyPressed(GameKey.Space)
@@ -289,8 +302,8 @@ public class GameInput : MonoBehaviour
 
     // ---- Device backends ----
 
-    enum GameKey { A, D, V, R, Space }
-    enum PadButton { South, North, LeftShoulder, RightShoulder, Select, Start }
+    enum GameKey { A, D, V, R, Space, Enter, Escape, F5 }
+    enum PadButton { South, North, West, East, LeftShoulder, RightShoulder, Select, Start }
 
 #if ENABLE_INPUT_SYSTEM
     // Input System package: any supported gamepad
@@ -308,6 +321,9 @@ public class GameInput : MonoBehaviour
             case GameKey.V: return keyboard.vKey.wasPressedThisFrame;
             case GameKey.R: return keyboard.rKey.wasPressedThisFrame;
             case GameKey.Space: return keyboard.spaceKey.wasPressedThisFrame;
+            case GameKey.Enter: return keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
+            case GameKey.Escape: return keyboard.escapeKey.wasPressedThisFrame;
+            case GameKey.F5: return keyboard.f5Key.wasPressedThisFrame;
             default: return false;
         }
     }
@@ -327,6 +343,8 @@ public class GameInput : MonoBehaviour
         {
             case PadButton.South: return pad.buttonSouth.wasPressedThisFrame;
             case PadButton.North: return pad.buttonNorth.wasPressedThisFrame;
+            case PadButton.West: return pad.buttonWest.wasPressedThisFrame;
+            case PadButton.East: return pad.buttonEast.wasPressedThisFrame;
             case PadButton.LeftShoulder: return pad.leftShoulder.wasPressedThisFrame;
             case PadButton.RightShoulder: return pad.rightShoulder.wasPressedThisFrame;
             case PadButton.Select: return pad.selectButton.wasPressedThisFrame;
@@ -366,6 +384,9 @@ public class GameInput : MonoBehaviour
             case GameKey.V: return Input.GetKeyDown(KeyCode.V);
             case GameKey.R: return Input.GetKeyDown(KeyCode.R);
             case GameKey.Space: return Input.GetKeyDown(KeyCode.Space);
+            case GameKey.Enter: return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            case GameKey.Escape: return Input.GetKeyDown(KeyCode.Escape);
+            case GameKey.F5: return Input.GetKeyDown(KeyCode.F5);
             default: return false;
         }
     }
@@ -381,6 +402,8 @@ public class GameInput : MonoBehaviour
         {
             case PadButton.South: return Input.GetKeyDown(KeyCode.JoystickButton0);
             case PadButton.North: return Input.GetKeyDown(KeyCode.JoystickButton3);
+            case PadButton.West: return Input.GetKeyDown(KeyCode.JoystickButton2);
+            case PadButton.East: return Input.GetKeyDown(KeyCode.JoystickButton1);
             case PadButton.LeftShoulder: return Input.GetKeyDown(KeyCode.JoystickButton4);
             case PadButton.RightShoulder: return Input.GetKeyDown(KeyCode.JoystickButton5);
             case PadButton.Select: return Input.GetKeyDown(KeyCode.JoystickButton6);
